@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">QurbPay</string>
+
+    <string name="scan_prompt">Point the camera at a UPI QR code</string>
+    <string name="scan_offline">Works without internet</string>
+    <string name="camera_needed">QurbPay needs the camera to scan QR codes. Images stay on this phone and are not saved.</string>
+    <string name="allow_camera">Allow camera</string>
+    <string name="open_settings">Open settings</string>
+    <string name="camera_unavailable">The camera could not be started. Close other apps that are using it, then try again.</string>
+    <string name="try_again">Try again</string>
+    <string name="scan_again">Scan another code</string>
+
+    <string name="review_title">Check these details</string>
+    <string name="not_paid">Nothing has been paid. This version only reads QR codes.</string>
+    <string name="label_vpa">UPI ID</string>
+    <string name="label_name">Name in the QR code (not verified)</string>
+    <string name="label_amount">Amount</string>
+    <string name="amount_open">Not set by this code</string>
+    <string name="label_minimum">Minimum amount</string>
+    <string name="label_reference">Reference</string>
+    <string name="label_note">Note</string>
+    <string name="verify_payee">Anyone can print a QR code. Ask the shop to confirm the UPI ID.</string>
+    <string name="signature_unchecked">This code has a signature, but QurbPay cannot check it.</string>
+
+    <string name="rejected_title">This code can\'t be used</string>
+    <string name="error_not_upi">This is not a UPI payment code that QurbPay supports.</string>
+    <string name="error_damaged">The payment details are damaged or unsafe to read.</string>
+    <string name="error_duplicate">This code gives the same detail more than once, so it may have been tampered with.</string>
+    <string name="error_payee">This code does not contain a valid UPI ID.</string>
+    <string name="error_amount">The amount in this code is not valid.</string>
+    <string name="error_currency">This code asks for a currency other than Indian rupees.</string>
+</resources>

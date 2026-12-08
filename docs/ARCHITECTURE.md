@@ -6,9 +6,27 @@ A transport reports availability with an observation time, reason and confidence
 
 Online handoff requires validated internet and an eligible handler. USSD opens the dialer for a constant code; IVR opens a vetted provider number only with confirmed eligibility. Simulation uses explicit simulation labels and isolated keys and state. SMS and 123PAY production implementations remain disabled.
 
-## Implemented parser subset
+## Implemented modules
 
-The dependency-free JVM parser in `payment-core` accepts `upi://pay` URIs carrying a syntactically valid `pa` and optional `pn`, `am`, `cu`, `tr`, `tn` and `mc`. The draft defaults to INR when omitted. Percent encoding is decoded once and literal plus signs are preserved. Duplicate decoded keys, malformed escapes, control/bidi characters, unknown fields (including signatures) and amounts outside positive integer paise range are rejected. Syntactic checks leave payee identity and payment eligibility unverified. Keep confirmation and rail-specific limits in the future application/transport layer.
+`payment-core` is plain Kotlin with no Android or third-party dependency, so payment rules are tested on the JVM in seconds. `app` holds the camera, decoder and Compose screens. The flow is CameraX frame → `QrDecoder` (ZXing) → `ScanViewModel` → `UpiDraftParser` → review screen. The first code read wins, so a later frame cannot replace details under review. The draft lives in memory only and raw QR text is not kept. A later handoff to a UPI app will need the original text unmodified, because signed codes cannot be rebuilt from the draft.
+
+## Implemented parser rules
+
+The parser follows the NPCI UPI Linking Specification 1.6 (draft, November 2017), read from a [third-party mirror](https://www.labnol.org/files/linking.pdf). Check it against a current official copy before any real integration.
+
+| Input | Rule | Reason |
+| --- | --- | --- |
+| `pa` | Required and strictly checked | It decides who is paid |
+| `am` | Exact positive paise. Fixed by the QR when present | No rounding and no silent edits |
+| `mam` | Minimum amount. Rejected if above `am` | Contradictory codes are unsafe |
+| Empty or `null` optional fields, `&&` | Treated as absent | Allowed or used by the specification |
+| Unencoded spaces | Accepted | Specification wants `%20`; we tolerate printed codes that omit it |
+| `sign` | Accepted and reported as unchecked | Checking needs NPCI-distributed public keys |
+| `url`, `mode`, `orgid` and unknown fields | Checked for form, then dropped | Issuers add fields. Links are never kept or opened |
+| Repeated fields, including different letter case | Rejected | Two apps could read different payees |
+| Control, bidi and invisible characters | Rejected, except joiners after Indic or Arabic letters in `pn` and `tn` | Blocks spoofed text without refusing valid names |
+
+The specification also asks apps to read a bare `%` as a space for old codes. We do not, because it is ambiguous with percent-encoding.
 
 ## Backend decision
 

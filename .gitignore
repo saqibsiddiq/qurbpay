@@ -1,7 +1,9 @@
 # Build outputs
 build/
 .gradle/
+.kotlin/
 *.jar
+!gradle/wrapper/gradle-wrapper.jar
 *.apk
 *.aab
 out/

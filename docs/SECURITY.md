@@ -7,3 +7,11 @@ Use Android Keystore for lab keys where supported and verify key origin and hard
 At receipt, authenticate before applying trusted fields, check expiry/skew and atomically handle replay, duplicate and idempotency records with ledger effects. Use authenticated status requests for the original ID when delivery is delayed; require fresh responses and reject rollback of a newer outcome. Limit retries of status queries. Keep private keys and credentials outside source, payload logs and backup. Support key revocation and fail closed on lost keys. Use [Android Keystore](https://developer.android.com/privacy-and-security/keystore) and standard Go crypto rather than a custom algorithm.
 
 Store minimal local history in private app storage. Disable or explicitly exclude history from backup, redact logs and test exported components. Keystore and storage controls cannot protect data against every compromised unlocked device. Authorisation for real payments remains in partner-approved authentication. Never store banking credentials. Review the remaining risks in [THREAT_MODEL.md](THREAT_MODEL.md).
+
+## Implemented controls (scanner build 0.1.0)
+
+- Camera is the only user-facing permission. `INTERNET` is removed at manifest merge, so a library cannot add it, and the app process cannot open network connections.
+- The emoji library's startup hook is removed because it can ask Google Play services for a font.
+- Backup and device transfer are disabled. Nothing is written to storage by app code.
+- Only the launcher activity is exported for general use. AndroidX's profile installer receiver is also exported, but only to callers holding the system `DUMP` permission.
+- The Gradle distribution, wrapper JAR and libraries are pinned by SHA-256. Pins record what was first downloaded and do not prove that version was safe.

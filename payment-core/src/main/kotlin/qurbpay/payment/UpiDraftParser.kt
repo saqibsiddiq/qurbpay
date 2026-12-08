@@ -10,10 +10,14 @@ import java.nio.charset.StandardCharsets
 data class UpiDraft internal constructor(
     val payeeVpa: String,
     val payeeName: String?,
+    /** Fixed by the QR when present. */
     val amountPaise: Long?,
+    val minimumPaise: Long?,
     val reference: String?,
     val note: String?,
     val merchantCategory: String?,
+    /** The QR carries a signature. It has not been checked and says nothing about authenticity. */
+    val hasUncheckedSignature: Boolean,
 )
 
 enum class DraftError {
@@ -21,7 +25,6 @@ enum class DraftError {
     UNSUPPORTED_URI,
     MALFORMED_PARAMETER,
     DUPLICATE_PARAMETER,
-    UNSUPPORTED_PARAMETER,
     INVALID_PAYEE,
     INVALID_AMOUNT,
     UNSUPPORTED_CURRENCY,
@@ -32,20 +35,43 @@ sealed interface DraftResult {
     data class Rejected(val error: DraftError) : DraftResult
 }
 
+/**
+ * Reads `upi://pay` links as described by the NPCI linking specification 1.6 (draft).
+ *
+ * Fields this app does not use are checked for form and then dropped, because issuers add their own.
+ * A link in the `url` field is never kept or opened.
+ */
 object UpiDraftParser {
     private const val MAX_URI_LENGTH = 4096
-    private val keyPattern = Regex("[a-z][a-z0-9]{0,15}")
+    private val keyPattern = Regex("[A-Za-z][A-Za-z0-9_-]{0,31}")
     private val vpaPattern = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,127}@[A-Za-z0-9][A-Za-z0-9.-]{0,62}")
     private val amountPattern = Regex("[0-9]{1,17}(?:\\.[0-9]{1,2})?")
+    private val zeroPattern = Regex("0{1,17}(?:\\.0{1,2})?")
     private val categoryPattern = Regex("[0-9]{4}")
-    private val supportedFields = setOf("pa", "pn", "am", "cu", "tr", "tn", "mc")
+    private val usedFields = setOf("pa", "pn", "am", "mam", "cu", "tr", "tn", "mc", "sign")
+    private val displayTextFields = setOf("pn", "tn")
+
+    // Scripts whose correct spelling can need a zero-width joiner or non-joiner.
+    private val joiningScripts = setOf(
+        Character.UnicodeScript.ARABIC,
+        Character.UnicodeScript.BENGALI,
+        Character.UnicodeScript.DEVANAGARI,
+        Character.UnicodeScript.GUJARATI,
+        Character.UnicodeScript.GURMUKHI,
+        Character.UnicodeScript.KANNADA,
+        Character.UnicodeScript.MALAYALAM,
+        Character.UnicodeScript.ORIYA,
+        Character.UnicodeScript.TAMIL,
+        Character.UnicodeScript.TELUGU,
+    )
 
     fun parse(raw: String): DraftResult {
-        if (raw.isEmpty() || raw.length > MAX_URI_LENGTH || raw.hasUnsafeText()) {
+        if (raw.isEmpty() || raw.length > MAX_URI_LENGTH || raw.hasUnsafeText(allowJoiners = true)) {
             return rejected(DraftError.MALFORMED_URI)
         }
         val uri = try {
-            URI(raw)
+            // Printed QRs often leave spaces in names unencoded.
+            URI(raw.replace(" ", "%20"))
         } catch (_: URISyntaxException) {
             return rejected(DraftError.MALFORMED_URI)
         }
@@ -57,18 +83,26 @@ object UpiDraftParser {
         }
 
         val rawQuery = uri.rawQuery ?: return rejected(DraftError.INVALID_PAYEE)
+        val seen = mutableSetOf<String>()
         val fields = mutableMapOf<String, String>()
         for (field in rawQuery.split('&')) {
+            // The specification's own examples contain "&&".
+            if (field.isEmpty()) continue
             val separator = field.indexOf('=')
             if (separator <= 0) return rejected(DraftError.MALFORMED_PARAMETER)
             val key = decode(field.substring(0, separator))
             val value = decode(field.substring(separator + 1))
-            if (!keyPattern.matches(key) || value.hasUnsafeText()) {
+            if (!keyPattern.matches(key) || value.hasUnsafeText(allowJoiners = key in displayTextFields)) {
                 return rejected(DraftError.MALFORMED_PARAMETER)
             }
-            if (fields.put(key, value) != null) return rejected(DraftError.DUPLICATE_PARAMETER)
+            // Another app might read "PA" as "pa", so differently cased copies are ambiguous too.
+            val canonicalKey = key.lowercase()
+            if (!seen.add(canonicalKey)) return rejected(DraftError.DUPLICATE_PARAMETER)
+            if (canonicalKey in usedFields) {
+                if (key != canonicalKey) return rejected(DraftError.MALFORMED_PARAMETER)
+                if (value.isNotBlank() && !value.equals("null", ignoreCase = true)) fields[key] = value
+            }
         }
-        if (!supportedFields.containsAll(fields.keys)) return rejected(DraftError.UNSUPPORTED_PARAMETER)
         if (fields["cu"]?.let { it != "INR" } == true) return rejected(DraftError.UNSUPPORTED_CURRENCY)
         if (fields["mc"]?.let { !categoryPattern.matches(it) } == true) {
             return rejected(DraftError.MALFORMED_PARAMETER)
@@ -76,8 +110,20 @@ object UpiDraftParser {
 
         val payee = fields["pa"]?.takeIf(::isValidVpa) ?: return rejected(DraftError.INVALID_PAYEE)
         val amount = fields["am"]?.let { parseAmountPaise(it) ?: return rejected(DraftError.INVALID_AMOUNT) }
+        val minimum = fields["mam"]?.takeUnless(zeroPattern::matches)
+            ?.let { parseAmountPaise(it) ?: return rejected(DraftError.INVALID_AMOUNT) }
+        if (amount != null && minimum != null && minimum > amount) return rejected(DraftError.INVALID_AMOUNT)
         return DraftResult.Accepted(
-            UpiDraft(payee, fields["pn"], amount, fields["tr"], fields["tn"], fields["mc"]),
+            UpiDraft(
+                payeeVpa = payee,
+                payeeName = fields["pn"],
+                amountPaise = amount,
+                minimumPaise = minimum,
+                reference = fields["tr"],
+                note = fields["tn"],
+                merchantCategory = fields["mc"],
+                hasUncheckedSignature = "sign" in fields,
+            ),
         )
     }
 
@@ -95,9 +141,24 @@ object UpiDraftParser {
     private fun decode(value: String): String =
         URLDecoder.decode(value.replace("+", "%2B"), StandardCharsets.UTF_8.name())
 
-    private fun String.hasUnsafeText(): Boolean = codePoints().anyMatch { point ->
+    private fun String.hasUnsafeText(allowJoiners: Boolean): Boolean {
+        var previous = -1
+        var index = 0
+        while (index < length) {
+            val point = codePointAt(index)
+            val isJoiner = point == 0x200C || point == 0x200D
+            val isExpectedJoiner = allowJoiners && isJoiner && previous >= 0 &&
+                Character.UnicodeScript.of(previous) in joiningScripts
+            if (!isExpectedJoiner && isUnsafe(point)) return true
+            previous = point
+            index += Character.charCount(point)
+        }
+        return false
+    }
+
+    private fun isUnsafe(point: Int): Boolean {
         val type = Character.getType(point)
-        Character.isISOControl(point) || point == 0xFFFD ||
+        return Character.isISOControl(point) || point == 0xFFFD ||
             type == Character.FORMAT.toInt() || type == Character.SURROGATE.toInt() ||
             type == Character.LINE_SEPARATOR.toInt() || type == Character.PARAGRAPH_SEPARATOR.toInt()
     }

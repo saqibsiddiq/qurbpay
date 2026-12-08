@@ -9,10 +9,10 @@
 | Backend tools | Go 1.27.1-X:nodwarf5, Rust/Cargo 1.98.0 reported by local binaries |
 | Device access (re-inspected 2026-12-08) | S23 reachable over wireless ADB (android-tools 37.0.0); not listed by `adb devices` after the later host reboot. Model SM-S911B, Android 17 / API 37, One UI 9, build `S911BXXSAGZK4`. DSDS dual-SIM: slot 1 Airtel (loaded), slot 2 empty. Installed UPI handlers observed: BHIM, Google Pay, Kotak 811. Only `getprop` and package listing were run; no calls, SMS or app launches. |
 | Git (re-inspected 2026-12-08) | No `.git` directory present; earlier read-only stub no longer exists. |
-| JDK | Absent at first inspection. OpenJDK 21.0.13.1 installed later on 2026-12-08 with a full system upgrade (kernel 7.3.8). Android SDK still absent. |
+| JDK | Absent at first inspection. OpenJDK 21.0.13.1 installed later on 2026-12-08 with a full system upgrade (kernel 7.3.8). Android SDK installed the same day: platform 37.1, build-tools 36.0.0. |
 | App, bank and carrier tests | No app or backend exists to build or test. No carrier calls, SMS or real financial operations were executed. |
 
-## Actual results for the parser slice
+## Actual results for the first parser version
 
 Observed 2026-12-08 on OpenJDK 21.0.13.1 with the Kotlin 2.0.21 compiler bundled in the cached Gradle 8.14.3 distribution. The `kotlinc` command in the README was not itself run.
 
@@ -25,6 +25,26 @@ Observed 2026-12-08 on OpenJDK 21.0.13.1 with the Kotlin 2.0.21 compiler bundled
 | Compatibility probe (synthetic URIs) | Rejected: `mode`/`purpose`/`orgid`, `sign`, an unencoded space in `pn`, empty `am` or `mc`, `am=0`, a trailing `&`, and a zero-width joiner in an Indic name. No real merchant QR was tested. |
 
 An earlier attempt the same day could not compile because no JDK was installed.
+
+## Actual results for the scanner build 0.1.0
+
+Observed 2026-12-08. Gradle 9.6.1, Android Gradle Plugin 9.5.3, Kotlin 2.4.21, JDK 21. This parser replaces the first version, and its fixtures moved to JUnit.
+
+| Check | Observation |
+| --- | --- |
+| JVM tests | 20 of 20 passed: parser 10 (one runs 200,000 generated links), amount format 1, QR decoder 7, scan state 2. |
+| Lint, debug and release builds | Passed with warnings treated as errors. The release APK is unsigned and was not run. |
+| APK permissions | `CAMERA`, plus AndroidX's app-private receiver permission. No `INTERNET`. |
+| Known advisories | OSV reported one: CVE-2026-102554 in Guava 33.2.1, a memory exhaustion flaw in deserialization, brought in by CameraX 1.7.0. App code does not deserialize untrusted data. The build now requires 33.7.2-android, the first fixed version, and a repeat OSV check of all 128 release libraries found none. |
+| S23 launch | Debug build installed over wireless ADB. Cold start 698 ms, permission prompt shown, live back-camera preview visible, no crash. |
+| S23 QR scan | **Not yet tested.** |
+| S23 with Wi-Fi and mobile data off | **Not yet tested.** |
+
+### Scanner check to run
+
+1. Open [the test codes](fixtures/test-qr-codes.html) on the laptop and scan each one. The expected result is printed under each code.
+2. Force-stop the app, turn off Wi-Fi and mobile data, open it and scan code 2 again. Wireless ADB disconnects at this point, which is expected.
+3. Repeat step 2 in airplane mode.
 
 ## Expected results and coverage to implement
 
