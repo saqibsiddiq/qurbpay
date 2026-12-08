@@ -17,7 +17,7 @@ Room stores two tables: `attempt` holds the current state and `state_change` is 
 ### Handoff to `*99#`
 
 1. The attempt is saved as AWAITING_AUTHORIZATION before anything is called or opened. If saving fails, nothing happens.
-2. **Open bank menu** copies the UPI ID and asks Android to call `*99*1*3#`, which leads straight to the question for a UPI ID. The expected result is Android's own dialog on top of QurbPay. The user pastes the UPI ID and types the amount and PIN there. QurbPay cannot read or fill that dialog.
+2. **Open bank menu** copies the UPI ID and asks Android to call `*99*1*3#`, which leads straight to the question for a UPI ID. Android's own dialog asks the questions. The user pastes the UPI ID and types the amount and PIN there. QurbPay cannot read or fill that dialog.
    - This needs the `CALL_PHONE` permission, which is asked for at that moment. The number is a constant, and nothing from a QR code can reach it.
    - The attempt becomes UNKNOWN as soon as the call is placed, because the dialog may never pause the app. The details stay on screen behind it.
 3. If the permission is refused, or the user prefers it, `ACTION_DIAL` fills in `*99#` in the phone app and the user decides whether to call. Returning to QurbPay, or restarting it after it was killed, changes the attempt to UNKNOWN. A failed call never moves to the phone app by itself.

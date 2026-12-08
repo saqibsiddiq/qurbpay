@@ -199,7 +199,9 @@ Observed 2026-12-08.
 | Screens drawn on the laptop | The new screens were inspected in English, in Hindi and with large text. |
 | Lint and release build | Passed. `CALL_PHONE` is the only new permission. The release build was not run. |
 | New Hindi texts | **Not yet reviewed by a person.** |
-| Calling from QurbPay on the S23 | **Not yet tested.** |
+| Calling from QurbPay on the S23, Airtel | The owner followed the check below and reported that it worked, without giving individual results. The app holds two trials of ₹10 to a sandbox address, 81 seconds apart, both UNKNOWN with the note "not paid". The permission was granted. |
+| Same with Wi-Fi and mobile data off, pasting the UPI ID, and whether the phone app flashed up | Part of the same check. **Not individually confirmed.** |
+| Automated tests on the S23 | 8 of 8 passed without using the screen. Demo payments over the unreliable relay: 13 of 15 on the phone, 1300 paise at the bank, books balanced. |
 
 ### Check to run on the S23
 
