@@ -2,12 +2,9 @@
 
 - SMS payment from an installed smartphone app is not among the 123PAY forms that NPCI lists. Whether it could be approved is unknown.
 - With `*99#` the user must type the UPI ID and amount into the bank menu by hand.
-- Handing a scanned code to another UPI app is on in debug builds only. UPI rules bar this route for individuals and most small shops, so expect those payments to be refused.
-- For a code without an amount, the amount in History is what the user entered in QurbPay. They could enter something else in the other app.
 - The app cannot learn the result of any real payment. It stays unknown unless the user adds a note.
 - Codes with a `tr` reference cannot use `*99#`, so they cannot be paid offline.
 - The duplicate warning compares payee and amount only. It does not notice a repeat with a different amount.
-- History cannot be deleted inside the app. Clearing the app's storage in Android settings removes it.
 - Android's internet status can be out of date. SIM and airplane mode checks only catch obvious problems and do not show whether `*99#` will work.
 - Only `upi://pay` codes are read. Bharat QR (EMV) codes, mandates and old codes using a bare `%` as a space are refused. No real merchant QR has been tested.
 - Signatures are not checked. A replaced sticker with a valid UPI ID looks like any other code.
@@ -21,5 +18,6 @@
 - With Wi-Fi or mobile data on, the messaging app may send RCS chat instead of SMS.
 - The phone asks the simulated bank for status only when the user taps the button, and receives replies only while the simulation screen is open.
 - The simulated bank decides immediately and never reports a pending payment.
-- BHIM refuses to run while Developer options are on, so it cannot be used on a phone set up for development.
 - The real SMS mode uses one phone for both ends. It tests the operator's network, but not delivery between two numbers or operators.
+- The security review was done by the same assistant that wrote the code. It does not replace an independent review.
+- The project has no licence file yet.

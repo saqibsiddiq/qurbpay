@@ -156,6 +156,25 @@ Use fixture codes and do not enter a UPI PIN.
 | Conditions | Mobile data off, **Wi-Fi on** because the relay used wireless ADB. Android's SMS storage confirms that both messages were SMS and not RCS. |
 | Wi-Fi and mobile data both off, weak signal, loss over real SMS, charges | **Not yet tested.** The first needs a USB data cable. |
 
+## Actual results for build 0.4.0 (deletion, hardening, UPI app handoff removed)
+
+Observed 2026-12-08.
+
+| Check | Observation |
+| --- | --- |
+| JVM tests | 51 of 51 passed. Tests for the removed handoff are gone and one for deletion was added. |
+| Tests on the S23 | 8 of 8 passed. After deletion, the payee, name and attempt ID no longer appear in any database file. |
+| End to end on the S23 over the relay | Passed again after the relay fixes: 11 of 15 payments on the phone, 1100 paise at the bank, books balanced. |
+| Go tests with race detection, lint and release build | Passed. |
+| New payment screen, delete buttons and History headings | **Not yet tested by hand.** |
+
+### Check to run
+
+1. Scan code 1 and enter an amount. With internet on, **With internet** comes first. Offline, `*99#` comes first.
+2. Open History. Each entry is headed by its UPI ID and not by a name.
+3. Open one payment and delete it. Then use **Delete all history**. Both ask first, and a warning appears if an outcome is unknown.
+4. Open the recent apps list. QurbPay's content is hidden.
+
 ## Expected results and coverage to implement
 
 | Case | Layer and expected result |

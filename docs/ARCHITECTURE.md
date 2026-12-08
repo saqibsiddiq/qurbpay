@@ -8,11 +8,11 @@ Online handoff requires validated internet and an eligible handler. USSD opens t
 
 ## Implemented modules
 
-`payment-core` is plain Kotlin with no Android or third-party dependency, so payment rules are tested on the JVM in seconds. `app` holds the camera, decoder and Compose screens. The flow is CameraX frame → `QrDecoder` (ZXing) → `PaymentViewModel` → `UpiDraftParser` → review → choose a channel → `SystemHandoff`. A typed UPI ID joins at the review step. The first code read wins, so a later frame cannot replace details under review. Drafts live in memory only. They include the exact scanned text, which is never logged or stored.
+`payment-core` is plain Kotlin with no Android or third-party dependency, so payment rules are tested on the JVM in seconds. `app` holds the camera, decoder and Compose screens. The flow is CameraX frame → `QrDecoder` (ZXing) → `PaymentViewModel` → `UpiDraftParser` → review → confirm → `SystemHandoff`. A typed UPI ID joins at the review step. The first code read wins, so a later frame cannot replace details under review. Drafts live in memory only and raw QR text is not kept.
 
 ### Payment history
 
-Room stores two tables: `attempt` holds the current state and `state_change` is an append-only audit trail. Both are written in one database transaction, and every change passes through `PaymentStateMachine`. Room was chosen over raw SQLite because it checks queries at build time and exports the schema, which later versions need for migration tests.
+Room stores two tables: `attempt` holds the current state and `state_change` is an audit trail that only grows until the user deletes the payment. Both are written in one database transaction, and every change passes through `PaymentStateMachine`. Room was chosen over raw SQLite because it checks queries at build time and exports the schema, which later versions need for migration tests.
 
 ### Handoff to `*99#`
 
@@ -24,17 +24,13 @@ Room stores two tables: `attempt` holds the current state and `state_change` is 
 
 The option is not offered above ₹5,000, the [per-payment limit in bank FAQs](https://www.punjabandsind.bank.in/content/faq-nuup), or when the QR has a `tr` reference, because the menu cannot carry it.
 
-### Choosing a channel
+### Paying with internet
 
-`ChannelRules` lists the channels for a payment that has not started. Usable ones come first, and among those another UPI app leads when Android reports working internet, otherwise `*99#`. Unusable ones are shown with the reason. The user always chooses. A started payment never moves to another channel, and starting the same payment through a second channel triggers the duplicate warning.
+The payment screen advises using the user's own UPI app to scan the code, and puts this first when Android reports working internet. Build 0.3.0 could pass the code to another app. This was removed because NPCI bars such payments to individuals and most shops. Old test entries keep the channel name `UPI_APP` in the database.
 
-### Handoff to another UPI app
+### Deleting history
 
-1. Installed apps that accept `upi://pay` are listed by name. The chosen app is addressed directly, so no other app receives the code.
-2. The scanned text is passed on unchanged, because any edit would invalidate a shop's signature. If the code has no amount, the user enters it in the other app.
-3. The attempt is saved first and becomes UNKNOWN on return, as with `*99#`. Results that UPI apps return to the caller are not requested, because they are not proof of payment.
-
-This channel is on in debug builds and off in release builds (`UPI_APP_HANDOFF`), following the rule in AGENTS.md on live payment routes. Release builds also leave out the manifest entry needed to find UPI apps.
+The user can delete one payment or all of them, including the audit trail. SQLite overwrites deleted rows, and the write-ahead log is cleared straight away. The app warns if an unknown outcome is included, because the duplicate check would no longer find it.
 
 ### Simulation
 
@@ -52,7 +48,7 @@ The parser follows the NPCI UPI Linking Specification 1.6 (draft, November 2017)
 | Empty or `null` optional fields, `&&` | Treated as absent | Allowed or used by the specification |
 | Unencoded spaces | Accepted | Specification wants `%20`; we tolerate printed codes that omit it |
 | `sign` | Accepted and reported as unchecked | Checking needs NPCI-distributed public keys |
-| `url`, `mode`, `orgid` and unknown fields | Checked for form and not used | Issuers add fields. They remain only in the scanned text passed to a UPI app. Links are never opened |
+| `url`, `mode`, `orgid` and unknown fields | Checked for form, then dropped | Issuers add fields. Links are never kept or opened |
 | Repeated fields, including different letter case | Rejected | Two apps could read different payees |
 | Control, bidi and invisible characters | Rejected, except joiners after Indic or Arabic letters in `pn` and `tn` | Blocks spoofed text without refusing valid names |
 

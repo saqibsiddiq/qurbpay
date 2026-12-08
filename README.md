@@ -1,6 +1,6 @@
 # QurbPay
 
-QurbPay is an open-source Android project for preparing UPI payments when Wi-Fi and mobile data are unavailable. The current Android app scans a UPI QR code offline or takes a typed UPI ID, checks the amount, and opens the phone app at `*99#` for the user to pay through their bank's menu. Debug builds can also pass the scanned code to another installed UPI app. It keeps a local history and never reports a payment as successful, because it cannot see the result. A simulated bank for encrypted SMS tests runs on a laptop with synthetic money. The debug build includes a separate simulation app that talks to it through a laptop relay. Real SMS transport and other channels are planned.
+QurbPay is an open-source Android project for preparing UPI payments when Wi-Fi and mobile data are unavailable. The current Android app scans a UPI QR code offline or takes a typed UPI ID, checks the amount, and opens the phone app at `*99#` for the user to pay through their bank's menu. It keeps a local history and never reports a payment as successful, because it cannot see the result. A simulated bank for encrypted SMS tests runs on a laptop with synthetic money. The debug build includes a separate simulation app that talks to it through a laptop relay. Real SMS transport and other channels are planned.
 
 Bank-confirmed payments over cellular require an authorised integration. The project has no production integration or certification. No real transactions were executed.
 
@@ -8,6 +8,7 @@ Bank-confirmed payments over cellular require an authorised integration. The pro
 - [Roadmap, costs and acceptance criteria](docs/ROADMAP.md)
 - [Architecture](docs/ARCHITECTURE.md) and [transaction lifecycle](docs/TRANSACTION_LIFECYCLE.md)
 - [Simulated bank and SMS protocol](docs/SIMULATOR.md)
+- [Plan and drafts for contacting NPCI](docs/outreach/PLAN.md)
 - [Security](docs/SECURITY.md) and [threat model](docs/THREAT_MODEL.md)
 - [Samsung Galaxy S23 test plan and actual results](docs/TESTING.md)
 - [What real payments would require](docs/REGULATORY_REQUIREMENTS.md) and [known limitations](docs/KNOWN_LIMITATIONS.md)

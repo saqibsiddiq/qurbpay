@@ -12,7 +12,9 @@ import (
 	"fmt"
 	"log"
 	"math/rand/v2"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -59,13 +61,13 @@ type phone struct {
 }
 
 var (
-	safeName    = regexp.MustCompile(`^[a-zA-Z0-9._-]+$`)
+	safeName    = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]*$`)
 	messageName = regexp.MustCompile(`^[0-9a-f-]{36}\.sms$`)
 )
 
 // run executes a shell script as the app. Scripts are built only from names checked against the patterns above.
 func (p phone) run(ctx context.Context, stdin []byte, script string) ([]byte, error) {
-	return p.adb(ctx, stdin, fmt.Sprintf("run-as %s sh -c '%s'", p.app, script))
+	return p.adb(ctx, stdin, fmt.Sprintf("run-as %s sh -c 'umask 077; %s'", p.app, script))
 }
 
 // adb executes a command as the phone's shell user.
@@ -120,6 +122,18 @@ type bankClient struct {
 	url, token string
 }
 
+// checkLocal keeps the gateway token on this computer, because the connection is plain HTTP.
+func checkLocal(address string) error {
+	u, err := url.Parse(address)
+	if err != nil {
+		return err
+	}
+	if ip := net.ParseIP(u.Hostname()); u.Scheme != "http" || u.User != nil || ip == nil || !ip.IsLoopback() {
+		return errors.New("bank must be a local address such as http://127.0.0.1:8099")
+	}
+	return nil
+}
+
 // ask returns an empty reply if the bank chose not to answer.
 func (b bankClient) ask(ctx context.Context, text string) (string, error) {
 	body, err := json.Marshal(map[string]string{"text": text})
@@ -167,11 +181,14 @@ func run(ctx context.Context) error {
 	flag.DurationVar(&n.maxDelay, "delay", 0, "longest random delay for each message, such as 5s")
 	sms := flag.Bool("sms", false, "send messages by real SMS from this phone to itself; asks for the number")
 	data := flag.String("data", "data", "the simulated bank's data directory")
-	url := flag.String("bank", "http://127.0.0.1:8099", "address of the simulated bank")
+	address := flag.String("bank", "http://127.0.0.1:8099", "address of the simulated bank")
 	enrolment := flag.String("enrol", "", "enrolment file to install on the phone; erases its fake payments")
 	flag.Parse()
 	if !safeName.MatchString(p.app) || !safeName.MatchString(p.dir) {
 		return errors.New("app and dir may contain only letters, digits, dots, dashes and underscores")
+	}
+	if err := checkLocal(*address); err != nil {
+		return err
 	}
 	if *sms && n != (network{}) {
 		return errors.New("with -sms the real network decides about loss, duplicates and delay")
@@ -180,7 +197,7 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("start the simulated bank first: %w", err)
 	}
-	b := bankClient{*url, strings.TrimSpace(string(token))}
+	b := bankClient{*address, strings.TrimSpace(string(token))}
 	var number string
 	if *sms {
 		restore := hideTyping()

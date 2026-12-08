@@ -25,3 +25,27 @@ func TestNetworkFaults(t *testing.T) {
 		}
 	}
 }
+
+func TestTokenStaysOnThisComputer(t *testing.T) {
+	for address, ok := range map[string]bool{
+		"http://127.0.0.1:8099":             true,
+		"http://[::1]:8099":                 true,
+		"http://192.168.1.9:8099":           false,
+		"http://example.invalid":            false,
+		"http://127.0.0.1@example.invalid/": false,
+		"http://127.0.0.1.example.invalid":  false,
+		"file:///etc/passwd":                false,
+	} {
+		if err := checkLocal(address); (err == nil) != ok {
+			t.Errorf("%s: got %v", address, err)
+		}
+	}
+}
+
+func TestFolderNamesCannotLeaveTheAppFiles(t *testing.T) {
+	for _, name := range []string{"..", ".", "../databases", "a/b", "a b", "a;b", ""} {
+		if safeName.MatchString(name) {
+			t.Errorf("accepted %q", name)
+		}
+	}
+}

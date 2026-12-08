@@ -8,7 +8,7 @@ At receipt, authenticate before applying trusted fields, check expiry/skew and a
 
 Store minimal local history in private app storage. Disable or explicitly exclude history from backup, redact logs and test exported components. Keystore and storage controls cannot protect data against every compromised unlocked device. Authorisation for real payments remains in partner-approved authentication. Never store banking credentials. Review the remaining risks in [THREAT_MODEL.md](THREAT_MODEL.md).
 
-## Implemented controls (build 0.3.0)
+## Implemented controls (build 0.4.0)
 
 - Camera is the only permission the user is asked for. `ACCESS_NETWORK_STATE` shows whether the phone is online and is granted automatically. `INTERNET` is removed at manifest merge, so a library cannot add it, and the app process cannot open network connections.
 - The emoji library's startup hook is removed because it can ask Google Play services for a font.
@@ -18,7 +18,6 @@ Store minimal local history in private app storage. Disable or explicitly exclud
 - The app's own code path cannot set SUBMITTED, PENDING, SUCCESS or REVERSED. Tests check every combination.
 - History and result screens hide all but the last four digits of mobile numbers. The full UPI ID is stored, and shown before payment so the user can check it.
 - Copying a UPI ID places it on the system clipboard, where the app in front can read it. This happens only when the user taps Copy.
-- A scanned code goes only to the UPI app the user taps. QurbPay cannot tell a genuine UPI app from a malicious one that uses the same name, so users must install UPI apps from trusted sources.
 
 ## Implemented controls (simulated bank)
 
@@ -35,3 +34,22 @@ Store minimal local history in private app storage. Disable or explicitly exclud
 - Enrolling again erases earlier fake payments. A new identity would be told that the bank never saw them, which would look like proof of failure.
 - ADB can read a debug build's private storage, including its history. Use debug builds for testing only.
 - The optional real SMS mode uses ADB's own access to stored SMS, limited to texts with the simulation's prefix. The app gets no SMS permission. Sent texts stay in the messaging app until the user deletes them, and contain only encrypted fake payments.
+
+## Review of 2026-12-08
+
+Scope: release and debug app, message protocol, simulated bank and relay. It covered the code, the release manifest, Git history and known advisories. The reviewer also wrote the code, so this is not an independent review.
+
+| Finding | Severity | Result |
+| --- | --- | --- |
+| Text from a QR code was labelled only "Note" and "Reference", so a fake code could make a claim look like the app's own statement | Low | Fixed. Labels say that the text comes from the code |
+| Recent apps list could show payees and amounts | Low | Fixed on Android 13 and later. Screenshots stay possible |
+| Another app could cover the screen and trick the user into tapping | Low | Fixed for the main screen, which ignores taps while covered |
+| Another app could place its screen in QurbPay's task | Low | Fixed with an empty task affinity |
+| Deleted history could remain in database files | Low | Fixed and tested on the S23 |
+| Relay created lab folders on the phone with open permissions, inside the app's private folder | Low | Fixed. Folders are private |
+| Relay would send the gateway token to any address given to it | Low | Fixed. Only loopback addresses are accepted |
+| Relay accepted `..` as a folder name | Low | Fixed |
+
+No payment data is logged by the app, no secrets were found in Git history, and OSV lists no advisories for the 136 Android libraries or the 9 Go modules and standard library.
+
+Accepted risks: a compromised phone, a replaced QR sticker with a valid UPI ID, keyboards that learn typed UPI IDs, and unencrypted lab keys on the laptop.
