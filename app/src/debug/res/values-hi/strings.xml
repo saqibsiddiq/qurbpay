@@ -12,21 +12,21 @@
 
     <string name="review_title">यह जानकारी जाँच लें</string>
     <string name="label_vpa">UPI ID</string>
-    <string name="label_name">QR कोड में लिखा नाम (जाँचा हुआ नहीं)</string>
+    <string name="label_name">QR कोड में लिखा नाम (जाँचा नहीं गया)</string>
     <string name="label_amount">रकम</string>
     <string name="label_minimum">न्यूनतम रकम</string>
     <string name="label_reference">QR कोड में दिया रेफ़रेंस</string>
     <string name="label_note">QR कोड में लिखा नोट</string>
-    <string name="verify_payee">QR कोड कोई भी छाप सकता है। दुकानदार से पूछकर UPI ID पक्की कर लें।</string>
+    <string name="verify_payee">QR कोड कोई भी छाप सकता है। दुकानदार से पूछ लें कि UPI ID यही है या नहीं।</string>
     <string name="signature_unchecked">इस कोड में डिजिटल सिग्नेचर है, लेकिन QurbPay उसकी जाँच नहीं कर सकता।</string>
 
     <string name="rejected_title">यह कोड इस्तेमाल नहीं किया जा सकता</string>
-    <string name="error_not_upi">यह ऐसा UPI पेमेंट कोड नहीं है जिसे QurbPay पढ़ सके।</string>
+    <string name="error_not_upi">यह ऐसा UPI पेमेंट कोड नहीं है जिसे QurbPay सपोर्ट करता हो।</string>
     <string name="error_damaged">पेमेंट की जानकारी ख़राब है या उसे पढ़ना सुरक्षित नहीं है।</string>
     <string name="error_duplicate">इस कोड में एक ही जानकारी एक से ज़्यादा बार दी गई है, इसलिए हो सकता है कि इसके साथ छेड़छाड़ हुई हो।</string>
     <string name="error_payee">इस कोड में सही UPI ID नहीं है।</string>
     <string name="error_amount">इस कोड में दी गई रकम सही नहीं है।</string>
-    <string name="error_currency">यह कोड भारतीय रुपये के अलावा किसी और मुद्रा में पैसे माँग रहा है।</string>
+    <string name="error_currency">यह कोड भारतीय रुपये के अलावा किसी और करेंसी में पैसे माँग रहा है।</string>
 
     <string name="enter_vpa">UPI ID लिखें</string>
     <string name="vpa_invalid">UPI ID इस तरह लिखें: name@bank</string>
@@ -40,9 +40,9 @@
 
     <string name="confirm_title">पैसे कैसे दें</string>
     <string name="online_title">इंटरनेट हो तो</string>
-    <string name="online_advice">अपने रोज़ के UPI ऐप से कोड स्कैन करें या UPI ID लिखें। उसमें बैंक में दर्ज नाम दिखता है। पैसे देने से पहले वह नाम जाँच लें।</string>
+    <string name="online_advice">अपने रोज़ के UPI ऐप से कोड स्कैन करें या UPI ID लिखें। ऐप में वह नाम दिखता है जो बैंक में दर्ज है। पैसे देने से पहले उसे जाँच लें।</string>
     <string name="ussd_title">इंटरनेट न हो तो: *99#</string>
-    <string name="ussd_steps">1. UPI ID और रकम कॉपी करें या लिख लें।\n2. फ़ोन ऐप खोलें और उस SIM से *99# पर कॉल करें जो आपके बैंक खाते से जुड़ा है।\n3. पहले Send Money, फिर UPI ID चुनें और जानकारी लिखें।\n4. अगर बैंक कोई नाम दिखाए, तो अपना UPI PIN डालने से पहले उसे जाँच लें।</string>
+    <string name="ussd_steps">1. UPI ID और रकम कॉपी करें या लिख लें।\n2. फ़ोन ऐप खोलें और उस SIM से *99# पर कॉल करें जो आपके बैंक खाते से जुड़ा है।\n3. पहले Send Money, फिर UPI ID चुनें और जानकारी भरें।\n4. अगर बैंक कोई नाम दिखाए, तो अपना UPI PIN डालने से पहले उसे जाँच लें।</string>
     <string name="ussd_caveat">यह मेन्यू आपका बैंक चलाता है। यह हर बैंक या नेटवर्क पर काम नहीं करता। वहाँ क्या होता है, यह QurbPay नहीं देख सकता। QurbPay आपका PIN कभी नहीं माँगता।</string>
     <string name="ussd_has_reference">इस कोड में एक पेमेंट रेफ़रेंस है जिसे *99# मेन्यू से नहीं भेजा जा सकता। इसलिए हो सकता है कि दुकान आपका पेमेंट पहचान न पाए।</string>
     <string name="ussd_over_limit">*99# से एक बार में ज़्यादा से ज़्यादा %1$s दिए जा सकते हैं।</string>
@@ -79,5 +79,5 @@
     <string name="delete_all">पूरी हिस्ट्री मिटाएँ</string>
     <string name="delete_all_question">क्या पूरी हिस्ट्री मिटानी है?</string>
     <string name="delete_permanent">मिटाने के बाद यह वापस नहीं आएगा। इससे कोई पेमेंट रद्द नहीं होता और बैंक में कुछ नहीं बदलता।</string>
-    <string name="delete_unresolved_warning">इसमें ऐसा पेमेंट भी है जिसका नतीजा पता नहीं है। उसे मिटाने के बाद QurbPay आपको दो बार पैसे देने से पहले चेतावनी नहीं दे पाएगा।</string>
+    <string name="delete_unresolved_warning">इसमें ऐसा पेमेंट भी है जिसका नतीजा पता नहीं है। उसे मिटाने के बाद QurbPay आपको दो बार पैसे कटने की चेतावनी नहीं दे पाएगा।</string>
 </resources>
