@@ -18,7 +18,7 @@ In India, call `*99*1*3#` from your phone app, read what appears and cancel. The
 
 This is an experiment by an independent developer, with no approval from or connection to NPCI, RBI or any bank. No payment has been made with it during development. The bank menu has been opened from the app on one phone, with an Airtel SIM. The [known limitations](docs/KNOWN_LIMITATIONS.md) say what is missing.
 
-The project also researches payments by encrypted SMS, using fake money and a simulated bank on a laptop. Real SMS payments would need an authorised partner.
+The project also researches payments by encrypted message, using fake money and a simulated bank on a laptop. The message goes by SMS, or by Bluetooth to the shop's device, so that the phone needs no network at all. Real payments of this kind would need an authorised partner. See [how the demo works](docs/SIMULATOR.md).
 
 ## Documents
 

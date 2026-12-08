@@ -18,7 +18,7 @@
 - One simulated payment has crossed a real SMS network, on Airtel with good signal. This says little about reliability, other operators or filtering at volume.
 - With Wi-Fi or mobile data on, the messaging app may send RCS chat instead of SMS.
 - The phone asks the simulated bank for status only when the user taps the button, and receives replies only while the simulation screen is open.
-- Bluetooth payments exist only in the demo. Real ones would need an authorised bank, a way to enter the PIN, and a shop device that takes part. The laptop plays the shop, so two phones have not been tested.
+- Bluetooth payments exist only in the demo. Real ones would need an authorised bank, a way to enter the PIN, and a shop device that takes part. The laptop plays the shop, so two phones have not been tested. One payment has been made this way, which says little about reliability.
 - The simulated bank decides immediately and never reports a pending payment.
 - The real SMS mode uses one phone for both ends. It tests the operator's network, but not delivery between two numbers or operators.
 - The security review was done by the same assistant that wrote the code. It does not replace an independent review.

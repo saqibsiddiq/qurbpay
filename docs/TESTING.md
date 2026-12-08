@@ -198,7 +198,9 @@ Observed 2026-12-09. The real app changed only in the position of one dot.
 | Shop program | 7 of 7 tests passed. BlueZ on the laptop accepted its service and advertisement. |
 | Lint and release build | Passed. The release APK has no Bluetooth permission and no trace of the demo. |
 | Tests on the S23 without Bluetooth | 9 passed and the Bluetooth test was not run. A lying shop could not settle a payment. SMS route over the unreliable relay: 10 of 15 paid, 1000 paise at the bank, books balanced. |
-| Payments over real Bluetooth | **Not yet tested.** |
+| First payment over real Bluetooth, S23 to laptop | Passed. The owner was asked to use airplane mode with only Bluetooth on, and reported that it worked without a request to pair. The shop program passed on one message of 102 characters and the bank's answer of 107 within the same second. The bank's books balanced. |
+| No shop nearby | Covered by the tests above. On the S23 by hand: **not individually confirmed.** |
+| Repeated payments with lost messages over real Bluetooth | **Not yet tested.** |
 
 ## Actual results for build 0.11.0 (one Done button)
 
