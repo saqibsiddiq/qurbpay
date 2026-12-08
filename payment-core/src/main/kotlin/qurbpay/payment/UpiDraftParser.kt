@@ -127,6 +127,20 @@ object UpiDraftParser {
         )
     }
 
+    /** Starts a draft from a typed UPI ID. Keyboards often add a space at the end. */
+    fun fromVpa(typed: String): UpiDraft? = typed.trim().takeIf(::isValidVpa)?.let {
+        UpiDraft(
+            payeeVpa = it,
+            payeeName = null,
+            amountPaise = null,
+            minimumPaise = null,
+            reference = null,
+            note = null,
+            merchantCategory = null,
+            hasUncheckedSignature = false,
+        )
+    }
+
     fun isValidVpa(value: String): Boolean = value.length <= 192 && vpaPattern.matches(value)
 
     fun parseAmountPaise(value: String): Long? {

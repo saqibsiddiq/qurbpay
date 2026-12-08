@@ -5,17 +5,30 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 
 class MainActivity : ComponentActivity() {
-    private val viewModel: ScanViewModel by viewModels()
+    private val viewModel: PaymentViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                PaymentViewModel((application as QurbPayApplication).paymentStore, SystemDialer(applicationContext))
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
             QurbPayTheme {
-                QurbPayApp(viewModel.state, viewModel::onQrText, viewModel::scanAgain)
+                QurbPayApp(viewModel)
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.onResumed()
     }
 }

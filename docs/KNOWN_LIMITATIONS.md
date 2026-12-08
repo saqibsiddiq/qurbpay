@@ -1,6 +1,11 @@
 # Known limitations
 
-- The app only scans and shows details. It has no amount entry, history or payment handoff.
+- The only payment route is opening the phone app at `*99#`. The user must type the UPI ID and amount into the bank menu by hand.
+- The app cannot learn the result of a `*99#` payment. It stays unknown unless the user adds a note.
+- Many shop QRs may carry a `tr` reference. These cannot use `*99#` and have no other route yet.
+- The duplicate warning compares payee and amount only. It does not notice a repeat with a different amount.
+- History cannot be deleted inside the app. Clearing the app's storage in Android settings removes it.
+- Internet detection is not implemented. SIM and airplane mode checks only catch obvious problems and do not show whether `*99#` will work.
 - Only `upi://pay` codes are read. Bharat QR (EMV) codes, mandates and old codes using a bare `%` as a space are refused. No real merchant QR has been tested.
 - Signatures are not checked. A replaced sticker with a valid UPI ID looks like any other code.
 - If two QR codes are in view, the app uses whichever it decodes first. The review screen is the safeguard.

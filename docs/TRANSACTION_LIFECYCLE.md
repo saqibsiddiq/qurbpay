@@ -1,4 +1,6 @@
-# Proposed transaction state machine
+# Transaction state machine
+
+Implemented in `PaymentStateMachine`. Changes by the app alone are limited to CREATED → AWAITING_AUTHORIZATION or CANCELLED, AWAITING_AUTHORIZATION → UNKNOWN or FAILED, and SUBMITTED or PENDING → UNKNOWN. All others need an authenticated payment authority, which does not exist yet. A test compares the code with the table below.
 
 | From | Allowed next states |
 | --- | --- |

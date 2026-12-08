@@ -1,0 +1,178 @@
+package qurbpay.app
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import qurbpay.payment.DraftError
+import qurbpay.payment.PaymentAttempt
+import qurbpay.payment.PaymentState
+import qurbpay.payment.UserReport
+import qurbpay.payment.UssdBlocker
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class PaymentViewModelTest {
+    private val log = mutableListOf<String>()
+    private val store = FakeStore()
+    private var dialerWorks = true
+    private val viewModel by lazy {
+        PaymentViewModel(store) {
+            log += "dialer"
+            dialerWorks
+        }
+    }
+
+    @Before
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun confirm(query: String = "", amount: String = "10"): Screen.Confirm {
+        viewModel.scan()
+        viewModel.onQrText("upi://pay?pa=fixture@sandbox$query")
+        viewModel.onAmountEntered(amount)
+        return viewModel.screen as Screen.Confirm
+    }
+
+    @Test
+    fun laterFramesCannotReplaceDetailsUnderReview() {
+        viewModel.onQrText("upi://pay?pa=first@sandbox")
+        viewModel.onQrText("upi://pay?pa=second@sandbox")
+        assertEquals("first@sandbox", (viewModel.screen as Screen.Review).draft.payeeVpa)
+    }
+
+    @Test
+    fun rejectedCodeCanBeRescanned() {
+        viewModel.onQrText("https://example.invalid")
+        assertEquals(Screen.Rejected(DraftError.UNSUPPORTED_URI), viewModel.screen)
+        viewModel.scan()
+        viewModel.onQrText("upi://pay?pa=fixture@sandbox")
+        assertTrue(viewModel.screen is Screen.Review)
+    }
+
+    @Test
+    fun invalidAmountDoesNotReachConfirmation() {
+        viewModel.onQrText("upi://pay?pa=fixture@sandbox")
+        viewModel.onAmountEntered("0")
+        assertTrue(viewModel.screen is Screen.Review)
+    }
+
+    @Test
+    fun goingBackKeepsTheEnteredAmount() {
+        confirm(amount = "12.50")
+        viewModel.back()
+        assertEquals("12.50", (viewModel.screen as Screen.Review).amountText)
+    }
+
+    @Test
+    fun attemptIsSavedBeforeTheDialerOpens() {
+        confirm()
+        viewModel.openDialer()
+        assertEquals(listOf("begin", "dialer"), log)
+        assertEquals(PaymentState.AWAITING_AUTHORIZATION, store.rows.value.single().state)
+        assertTrue(viewModel.screen is Screen.Attempt)
+    }
+
+    @Test
+    fun returningFromTheDialerIsUnknownAndNeverPaid() {
+        confirm()
+        viewModel.openDialer()
+        viewModel.onResumed()
+        assertEquals(PaymentState.UNKNOWN, store.rows.value.single().state)
+    }
+
+    @Test
+    fun restartAfterBeingKilledShowsTheInterruptedPayment() {
+        store.rows.value = listOf(store.attempt("old", PaymentState.AWAITING_AUTHORIZATION))
+        viewModel.onResumed()
+        assertEquals(Screen.Attempt("old", fromHistory = false), viewModel.screen)
+        assertEquals(PaymentState.UNKNOWN, store.rows.value.single().state)
+    }
+
+    @Test
+    fun missingDialerIsRecordedAsNotSent() {
+        dialerWorks = false
+        confirm()
+        viewModel.openDialer()
+        assertEquals(PaymentState.FAILED, store.rows.value.single().state)
+    }
+
+    @Test
+    fun doubleTapAndResumeWhileOpeningStartOnlyOnePayment() {
+        val gate = CompletableDeferred<Unit>()
+        store.gate = gate
+        confirm()
+        viewModel.openDialer()
+        viewModel.openDialer()
+        viewModel.onResumed()
+        gate.complete(Unit)
+        assertEquals(listOf("begin", "dialer"), log)
+        assertEquals(1, store.rows.value.size)
+    }
+
+    @Test
+    fun repeatingAnUnresolvedPaymentIsFlaggedUntilTheUserSettlesIt() {
+        assertNull(confirm().earlier)
+        viewModel.openDialer()
+        viewModel.onResumed()
+        assertNotNull(confirm().earlier)
+        assertNull("another amount is another payment", confirm(amount = "11").earlier)
+        viewModel.report(store.rows.value.single().id, UserReport.SAYS_NOT_PAID)
+        assertNull(confirm().earlier)
+        assertEquals("a note must not change the state", PaymentState.UNKNOWN, store.rows.value.single().state)
+    }
+
+    @Test
+    fun blockedPaymentNeverOpensTheDialer() {
+        assertEquals(UssdBlocker.OVER_LIMIT, confirm(amount = "5000.01").blocker)
+        viewModel.openDialer()
+        assertEquals(UssdBlocker.HAS_REFERENCE, confirm("&tr=ORDER1").blocker)
+        viewModel.openDialer()
+        assertTrue(log.isEmpty())
+    }
+
+    private inner class FakeStore : PaymentStore {
+        val rows = MutableStateFlow(emptyList<PaymentAttempt>())
+        var gate: CompletableDeferred<Unit>? = null
+        override val attempts = rows
+
+        fun attempt(id: String, state: PaymentState, vpa: String = "fixture@sandbox", paise: Long = 1000) =
+            PaymentAttempt(id, vpa, null, paise, state, 0, null)
+
+        private fun change(id: String, change: (PaymentAttempt) -> PaymentAttempt) {
+            rows.value = rows.value.map { if (it.id == id) change(it) else it }
+        }
+
+        override suspend fun begin(payeeVpa: String, payeeName: String?, amountPaise: Long): String {
+            log += "begin"
+            gate?.await()
+            val id = "attempt-${rows.value.size}"
+            rows.value += attempt(id, PaymentState.AWAITING_AUTHORIZATION, payeeVpa, amountPaise)
+            return id
+        }
+
+        override suspend fun launchFailed(id: String) = change(id) { it.copy(state = PaymentState.FAILED) }
+
+        override suspend fun settleInterrupted(): String? {
+            val open = rows.value.filter { it.state == PaymentState.AWAITING_AUTHORIZATION }
+            open.forEach { row -> change(row.id) { it.copy(state = PaymentState.UNKNOWN) } }
+            return open.firstOrNull()?.id
+        }
+
+        override suspend fun findUnresolved(payeeVpa: String, amountPaise: Long) =
+            rows.value.firstOrNull { it.payeeVpa == payeeVpa && it.amountPaise == amountPaise && it.isUnresolved }
+
+        override suspend fun report(id: String, report: UserReport) = change(id) { it.copy(userReport = report) }
+    }
+}

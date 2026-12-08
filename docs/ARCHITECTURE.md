@@ -8,7 +8,21 @@ Online handoff requires validated internet and an eligible handler. USSD opens t
 
 ## Implemented modules
 
-`payment-core` is plain Kotlin with no Android or third-party dependency, so payment rules are tested on the JVM in seconds. `app` holds the camera, decoder and Compose screens. The flow is CameraX frame → `QrDecoder` (ZXing) → `ScanViewModel` → `UpiDraftParser` → review screen. The first code read wins, so a later frame cannot replace details under review. The draft lives in memory only and raw QR text is not kept. A later handoff to a UPI app will need the original text unmodified, because signed codes cannot be rebuilt from the draft.
+`payment-core` is plain Kotlin with no Android or third-party dependency, so payment rules are tested on the JVM in seconds. `app` holds the camera, decoder and Compose screens. The flow is CameraX frame → `QrDecoder` (ZXing) → `PaymentViewModel` → `UpiDraftParser` → review → confirm → `SystemDialer`. A typed UPI ID joins at the review step. The first code read wins, so a later frame cannot replace details under review. Drafts live in memory only and raw QR text is not kept. A later handoff to a UPI app will need the original text unmodified, because signed codes cannot be rebuilt from the draft.
+
+### Payment history
+
+Room stores two tables: `attempt` holds the current state and `state_change` is an append-only audit trail. Both are written in one database transaction, and every change passes through `PaymentStateMachine`. Room was chosen over raw SQLite because it checks queries at build time and exports the schema, which later versions need for migration tests.
+
+### Handoff to `*99#`
+
+1. The attempt is saved as AWAITING_AUTHORIZATION before the phone app opens. If saving fails, the phone app does not open.
+2. `ACTION_DIAL` fills in the code. The user decides whether to call, so no phone permission is needed.
+3. Returning to the app, or restarting it after it was killed, changes the attempt to UNKNOWN.
+4. The user may add a note saying they paid or did not. It is stored apart from the state and never shown as a confirmed result.
+5. Starting the same payee and amount again while an earlier attempt has no note shows a warning that must be acknowledged.
+
+The option is not offered above ₹5,000, the [per-payment limit in bank FAQs](https://www.punjabandsind.bank.in/content/faq-nuup), or when the QR has a `tr` reference, because the menu cannot carry it.
 
 ## Implemented parser rules
 

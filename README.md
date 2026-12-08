@@ -1,6 +1,6 @@
 # QurbPay
 
-QurbPay is an open-source Android project for preparing UPI payments when Wi-Fi and mobile data are unavailable. The current Android app scans a UPI QR code offline and shows its details for review. It cannot pay. Amount entry, history, payment handoff and the simulator are planned.
+QurbPay is an open-source Android project for preparing UPI payments when Wi-Fi and mobile data are unavailable. The current Android app scans a UPI QR code offline or takes a typed UPI ID, checks the amount, and opens the phone app at `*99#` for the user to pay through their bank's menu. It keeps a local history and never reports a payment as successful, because it cannot see the result. The SMS simulator and other channels are planned.
 
 Bank-confirmed payments over cellular require an authorised integration. The backend is pending. The project has no production integration or certification. No real transactions were executed.
 

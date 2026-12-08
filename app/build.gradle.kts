@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
 }
 
 android {
@@ -16,8 +18,9 @@ android {
         applicationId = "org.qurbpay.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -53,6 +56,11 @@ kotlin {
     }
 }
 
+// Committed so that later versions can be tested against databases already on phones.
+room {
+    schemaDirectory("$projectDir/schemas")
+}
+
 dependencies {
     implementation(project(":payment-core"))
     implementation(platform(libs.compose.bom))
@@ -62,6 +70,8 @@ dependencies {
     implementation(libs.camera.camera2)
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.compose)
+    implementation(libs.room.runtime)
+    ksp(libs.room.compiler)
     implementation(libs.startup.runtime)
     implementation(libs.zxing.core)
     constraints {
@@ -71,4 +81,7 @@ dependencies {
     }
 
     testImplementation(libs.junit)
+    testImplementation(libs.coroutines.test)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.junit)
 }

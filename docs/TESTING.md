@@ -37,14 +37,43 @@ Observed 2026-12-08. Gradle 9.6.1, Android Gradle Plugin 9.5.3, Kotlin 2.4.21, J
 | APK permissions | `CAMERA`, plus AndroidX's app-private receiver permission. No `INTERNET`. |
 | Known advisories | OSV reported one: CVE-2026-102554 in Guava 33.2.1, a memory exhaustion flaw in deserialization, brought in by CameraX 1.7.0. App code does not deserialize untrusted data. The build now requires 33.7.2-android, the first fixed version, and a repeat OSV check of all 128 release libraries found none. |
 | S23 launch | Debug build installed over wireless ADB. Cold start 698 ms, permission prompt shown, live back-camera preview visible, no crash. |
-| S23 QR scan | **Not yet tested.** |
-| S23 with Wi-Fi and mobile data off | **Not yet tested.** |
+| S23 QR scan | Passed, reported by the user: all five fixture codes gave the expected result. |
+| S23 offline | Passed, reported by the user. Whether airplane mode was also tried was not stated. No real merchant QR result was reported. |
 
 ### Scanner check to run
 
 1. Open [the test codes](fixtures/test-qr-codes.html) on the laptop and scan each one. The expected result is printed under each code.
 2. Force-stop the app, turn off Wi-Fi and mobile data, open it and scan code 2 again. Wireless ADB disconnects at this point, which is expected.
 3. Repeat step 2 in airplane mode.
+
+## Actual results for build 0.2.0 (amount, manual entry, history, `*99#`)
+
+Observed 2026-12-08.
+
+| Check | Observation |
+| --- | --- |
+| JVM tests | 38 of 38 passed: parser 10, payment rules 6, state machine 3, amount format 1, QR decoder 7, payment flow 11. |
+| Database tests on the S23 | 5 of 5 passed on Android 17, using a separate database file. They cover reopening the database with an attempt in progress, refused state changes, duplicate lookup and ordering. |
+| Lint, debug and release builds | Passed with warnings treated as errors. The release APK is unsigned and was not run. |
+| APK permissions | Unchanged: `CAMERA` and AndroidX's app-private receiver permission. |
+| Known advisories | OSV found none in 136 release libraries. |
+| S23 launch | Starts without a crash. |
+| New screens and phone app handoff on the S23 | **Not yet tested.** An ADB-driven walkthrough was abandoned because the phone was in use. |
+| `*99#` menu on Airtel | **Not yet tested.** |
+
+### Payment flow check to run
+
+Use fixture codes and made-up addresses only. Do not enter a UPI PIN.
+
+1. Scan code 1, enter 10.50 and tap Next. The next screen shows ₹10.50 and the full UPI ID.
+2. Tap **Open phone app**. It shows `*99#` and has not called. Return to QurbPay without calling. The payment shows **Outcome unknown**.
+3. Repeat step 1 with the same amount. A warning appears and the button stays disabled until the box is ticked. Go back.
+4. Open History, choose the payment and mark it as not paid. Repeat step 1. The warning is gone.
+5. Open the phone app again, then close QurbPay from recent apps. Reopen it. The interrupted payment appears as **Outcome unknown**.
+6. Scan code 2. The app explains that its reference cannot be sent through `*99#`.
+7. Choose **Enter UPI ID** and try `fixture`, then `9000000001@sandbox`. The first is refused. After starting a payment with the second, History shows `••••••0001@sandbox`.
+8. Check the screens in light and dark themes.
+9. Optional: call `*99#`, note whether a menu appears and what its options are, then cancel.
 
 ## Expected results and coverage to implement
 

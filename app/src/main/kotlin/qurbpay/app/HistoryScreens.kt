@@ -1,0 +1,125 @@
+package qurbpay.app
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import java.text.DateFormat
+import java.util.Date
+import qurbpay.payment.PaymentAttempt
+import qurbpay.payment.PaymentState
+import qurbpay.payment.UserReport
+import qurbpay.payment.formatRupees
+import qurbpay.payment.maskMobileNumbers
+
+@Composable
+fun HistoryScreen(attempts: List<PaymentAttempt>?, onOpen: (String) -> Unit, onScan: () -> Unit) {
+    if (attempts == null) return
+    if (attempts.isEmpty()) {
+        MessageScreen(
+            title = stringResource(R.string.history),
+            message = stringResource(R.string.history_empty),
+            action = stringResource(R.string.scan_a_code),
+            onAction = onScan,
+        )
+        return
+    }
+    LazyColumn(Modifier.fillMaxSize().safeDrawingPadding()) {
+        item { PageTitle(R.string.history, Modifier.padding(24.dp)) }
+        items(attempts, key = PaymentAttempt::id) { attempt ->
+            Column(Modifier.fillMaxWidth().clickable { onOpen(attempt.id) }.padding(horizontal = 24.dp, vertical = 16.dp)) {
+                Row {
+                    Text(
+                        maskMobileNumbers(attempt.payeeName ?: attempt.payeeVpa),
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        formatRupees(attempt.amountPaise),
+                        Modifier.padding(start = 12.dp),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+                Text(stringResource(attempt.statusLabel()), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    formatTime(attempt.createdAtMillis),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            HorizontalDivider()
+        }
+    }
+}
+
+@Composable
+fun AttemptScreen(attempt: PaymentAttempt, onReport: (UserReport) -> Unit, onDone: () -> Unit) {
+    ScrollingPage(attempt.statusLabel()) {
+        attempt.explanation()?.let { Notice(stringResource(it)) }
+        Detail(R.string.label_amount, formatRupees(attempt.amountPaise), style = MaterialTheme.typography.titleLarge)
+        Detail(R.string.label_vpa, maskMobileNumbers(attempt.payeeVpa))
+        attempt.payeeName?.let { Detail(R.string.label_name, maskMobileNumbers(it)) }
+        Detail(R.string.label_started, formatTime(attempt.createdAtMillis))
+        if (attempt.needsUserReport()) {
+            Text(stringResource(R.string.report_prompt), style = MaterialTheme.typography.titleMedium)
+            if (attempt.userReport != UserReport.SAYS_PAID) {
+                OutlinedButton({ onReport(UserReport.SAYS_PAID) }, Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.report_paid))
+                }
+            }
+            if (attempt.userReport != UserReport.SAYS_NOT_PAID) {
+                OutlinedButton({ onReport(UserReport.SAYS_NOT_PAID) }, Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.report_not_paid))
+                }
+            }
+        }
+        Button(onDone, Modifier.fillMaxWidth()) { Text(stringResource(R.string.done)) }
+    }
+}
+
+fun formatTime(millis: Long): String =
+    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(millis))
+
+private fun PaymentAttempt.needsUserReport() =
+    state == PaymentState.AWAITING_AUTHORIZATION || state == PaymentState.UNKNOWN
+
+/** A user's own note is worded as theirs, never as a confirmed result. */
+@StringRes
+private fun PaymentAttempt.statusLabel(): Int = when (state) {
+    PaymentState.CREATED -> R.string.status_created
+    PaymentState.AWAITING_AUTHORIZATION, PaymentState.UNKNOWN -> when (userReport) {
+        null -> R.string.status_unknown
+        UserReport.SAYS_PAID -> R.string.status_user_paid
+        UserReport.SAYS_NOT_PAID -> R.string.status_user_not_paid
+    }
+    PaymentState.SUBMITTED, PaymentState.PENDING -> R.string.status_pending
+    PaymentState.SUCCESS -> R.string.status_success
+    PaymentState.FAILED -> R.string.status_failed
+    PaymentState.REVERSED -> R.string.status_reversed
+    PaymentState.CANCELLED -> R.string.status_cancelled
+}
+
+@StringRes
+private fun PaymentAttempt.explanation(): Int? = when {
+    !needsUserReport() -> if (state == PaymentState.FAILED) R.string.explain_failed else null
+    userReport == null -> R.string.explain_unknown
+    else -> R.string.explain_user_report
+}
