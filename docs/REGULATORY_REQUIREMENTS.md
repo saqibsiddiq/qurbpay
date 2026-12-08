@@ -1,6 +1,6 @@
 # From fake money to real payments
 
-Researched 2026-12-08. This is engineering research, not legal advice. QurbPay has no sponsor, approval, certification or production access, and nobody has been contacted.
+Researched 2026-12-08. This is engineering research, not legal advice. QurbPay has no sponsor, approval, certification or production access. The only contact so far is one question to NPCI.
 
 ## Summary
 
@@ -108,7 +108,7 @@ Hackathons are another low-cost way to meet banks. No open call for offline paym
 
 ## First contact
 
-The [plan](outreach/PLAN.md), [email](outreach/EMAIL.md) and [technical brief](outreach/BRIEF.md) for NPCI are drafted. Nothing has been sent.
+The [plan](outreach/PLAN.md), [email](outreach/EMAIL.md) and [technical brief](outreach/BRIEF.md) for NPCI are written. The email was sent on 2026-12-08, and no reply has been received.
 
 ## Conditions before any real payment
 
