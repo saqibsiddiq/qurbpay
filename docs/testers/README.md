@@ -17,7 +17,7 @@ Every QurbPay release must carry this certificate: SHA-256 `d4049d0277bd84424bf9
 
 | Version | Commit | SHA-256 of the file |
 | --- | --- | --- |
-| 0.9.0 | 64b0a22 | `b9fa8cab25d1b72c6293ccce84c9db2b22064f95f9f0cf2e71ceb815cca5d23d` |
+| 0.9.0 | 7aa4c36 | `b9fa8cab25d1b72c6293ccce84c9db2b22064f95f9f0cf2e71ceb815cca5d23d` |
 
 ## Results
 
