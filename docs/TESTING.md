@@ -64,7 +64,9 @@ Observed 2026-12-08.
 | Crashes during the user's test | None in the Android crash log. |
 | Number shown in the phone app, duplicate warning, reference message, masking and themes on the S23 | The user reported testing as done without giving individual results. These leave no record in the app, so they are **not confirmed**. |
 | `*99#` menu on Airtel, 2026-12-08 | The menu opened on the S23 with an Airtel SIM and recognised the linked bank. Options in English: 1 Send Money, 3 Check Balance, 4 My Profile, 5 Pending Requests, 6 Transactions, 7 UPI PIN. Read from the screen with the user's permission. Whether Wi-Fi and mobile data were off was not recorded. |
-| `*99#` Send Money submenu and payment by UPI ID | **Not yet tested.** No payment was made. |
+| `*99#` Send Money submenu, 2026-12-08 | Options in English: 1 Mobile No., 3 UPI ID, 4 Saved Beneficiary, 5 IFSC and A/C No., 00 Back. This matches the steps shown in the app. The app does not give option numbers, because other banks may number them differently. |
+| `*99#` steps after choosing UPI ID, including whether the payee name is shown before the PIN | **Not tested.** Project rules exclude real payments during development. |
+| `*99#` with Wi-Fi and mobile data off | **Not yet confirmed.** |
 
 ### Payment flow check to run
 

@@ -39,7 +39,7 @@ Android `ACTION_DIAL` leaves the action with the user and requires no `CALL_PHON
 
 | Operator | Public evidence for `*99#` | Test decision |
 | --- | --- | --- |
-| Airtel | Bank FAQ lists Airtel; historic operator submission documents NUUP routing. | Menu opened on 2026-12-08 with one SIM and one bank, and offers Send Money. Submenu, data-off use and payment still untested. |
+| Airtel | Bank FAQ lists Airtel; historic operator submission documents NUUP routing. | Menu opened on 2026-12-08 with one SIM and one bank, and offers Send Money by UPI ID. Data-off use and later steps still untested. |
 | Vi | Bank FAQ names Vodafone; public community reports describe some working menus and VPA entry issues. | Candidate; contemporary Vi support still unverified. |
 | BSNL | Bank FAQ lists BSNL; community reports show failures on some configurations. | Candidate; avoid treating listing as availability. |
 | Jio | Community material reports absence of support; no current authoritative positive entry verified. | Unknown, low confidence; do not surface as supported by default. |
