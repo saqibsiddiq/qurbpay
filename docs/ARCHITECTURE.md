@@ -32,6 +32,10 @@ The option is not offered above ₹5,000, the [per-payment limit in bank FAQs](h
 
 Help advises using the user's own UPI app to scan the code. So does the screen for codes that cannot be paid through `*99#`. Build 0.3.0 could pass the code to another app. This was removed because NPCI bars such payments to individuals and most shops. Old test entries keep the channel name `UPI_APP` in the database.
 
+### Two routes in the demo
+
+The demo sends the same sealed message by SMS or by Bluetooth through the shop. The user chooses before paying. A sent payment is never repeated on either route. Only the question about its result may take the other one, because it moves no money.
+
 ### Deleting history
 
 The user can delete one payment or all of them, including the audit trail. SQLite overwrites deleted rows, and the write-ahead log is cleared straight away. The app warns if an unknown outcome is included, because the duplicate check would no longer find it.

@@ -9,10 +9,16 @@
     <string translatable="false" name="sim_send">Send</string>
     <string translatable="false" name="sim_path_phone">Phone</string>
     <string translatable="false" name="sim_path_sms">1 SMS</string>
+    <string translatable="false" name="sim_path_shop">Shop, by Bluetooth</string>
+    <string translatable="false" name="sim_use_shop">Use Bluetooth</string>
+    <string translatable="false" name="sim_use_sms">Use SMS</string>
+    <string translatable="false" name="sim_connecting">Looking for the shop</string>
+    <string translatable="false" name="sim_no_shop">No shop nearby</string>
+    <string translatable="false" name="sim_no_shop_line">Nothing was sent</string>
     <string translatable="false" name="sim_path_bank">Demo bank</string>
     <string translatable="false" name="sim_no_pin">A real payment also needs your UPI PIN</string>
     <string translatable="false" name="sim_help_title">How the demo works</string>
-    <string translatable="false" name="sim_help_steps">1. The payment is saved on this phone.\n2. It is encrypted into one message of up to 160 characters.\n3. The demo bank answers in the same way.</string>
+    <string translatable="false" name="sim_help_steps">1. The payment is saved on this phone.\n2. It is encrypted into one message of up to 160 characters.\n3. It goes by SMS, or by Bluetooth to the shop, which passes it on but cannot read it.\n4. The demo bank answers in the same way.</string>
     <string translatable="false" name="sim_help_more">If a message is late or lost, the payment is never sent again by itself. This demo is not connected to UPI or any bank.</string>
     <string translatable="false" name="sim_history_empty">Fake payments will appear here</string>
     <string translatable="false" name="sim_waiting">Waiting</string>

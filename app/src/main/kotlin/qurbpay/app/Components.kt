@@ -168,6 +168,7 @@ fun TwoButtons(first: @Composable (Modifier) -> Unit, second: @Composable (Modif
 fun Step(value: String, isLast: Boolean = false, label: String? = null, action: @Composable (() -> Unit)? = null) {
     // Where the middle of the value is. The dot stands beside it, whatever the text size.
     var middle by remember { mutableFloatStateOf(0f) }
+    var columnTop by remember { mutableFloatStateOf(0f) }
     Row(
         Modifier
             .fillMaxWidth()
@@ -176,19 +177,19 @@ fun Step(value: String, isLast: Boolean = false, label: String? = null, action: 
                 val gap = 8.dp.toPx()
                 if (!isLast) {
                     // Reaches into the next step and stops short of its dot.
-                    var y = middle + gap * 1.6f
+                    var y = columnTop + middle + gap * 1.6f
                     while (y < size.height + gap) {
                         drawCircle(Ui.faint, 1.5.dp.toPx(), Offset(x, y))
                         y += gap
                     }
                 }
-                drawCircle(Ui.paper, x, Offset(x, middle))
+                drawCircle(Ui.paper, x, Offset(x, columnTop + middle))
             }
             .padding(start = 28.dp, bottom = if (isLast) 0.dp else 18.dp)
             .semantics(mergeDescendants = true) { },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).onPlaced { columnTop = it.positionInParent().y }) {
             if (label != null) Text(label, style = Ui.small, color = Ui.quiet)
             Text(value, Modifier.onPlaced { middle = it.positionInParent().y + it.size.height / 2f }, style = Ui.value)
         }

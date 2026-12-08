@@ -188,6 +188,18 @@ Observed 2026-12-08.
 | Option names in the Hindi `*99#` menu | **Not yet tested.** |
 | Layout on the S23 | **Not yet tested.** On Android 13 and later: Settings → Apps → QurbPay → Language. |
 
+## Actual results for build 0.12.0 (Bluetooth in the demo)
+
+Observed 2026-12-09. The real app changed only in the position of one dot.
+
+| Check | Observation |
+| --- | --- |
+| JVM tests | 74 of 74 passed. New ones cover no shop, leaving during the search, and repeating a question. |
+| Shop program | 7 of 7 tests passed. BlueZ on the laptop accepted its service and advertisement. |
+| Lint and release build | Passed. The release APK has no Bluetooth permission and no trace of the demo. |
+| Tests on the S23 without Bluetooth | 9 passed and the Bluetooth test was not run. A lying shop could not settle a payment. SMS route over the unreliable relay: 10 of 15 paid, 1000 paise at the bank, books balanced. |
+| Payments over real Bluetooth | **Not yet tested.** |
+
 ## Actual results for build 0.11.0 (one Done button)
 
 Observed 2026-12-09. After the bank's dialog there is one button, Done. Notes about the result moved to History, and Home no longer counts unknown payments.

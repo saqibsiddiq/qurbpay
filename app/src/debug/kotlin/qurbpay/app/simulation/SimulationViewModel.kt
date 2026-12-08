@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import qurbpay.app.R
 import qurbpay.payment.AmountCheck
@@ -26,6 +27,10 @@ sealed interface SimScreen {
     data class Rejected(@param:StringRes val message: Int) : SimScreen
     data class Review(val draft: UpiDraft, val amountText: String = "") : SimScreen
     data class Confirm(val draft: UpiDraft, val amountText: String, val amountPaise: Long) : SimScreen
+    data class Connecting(val confirm: Confirm) : SimScreen
+
+    /** Nothing was sent. [previous] is where the user came from. */
+    data class NoShop(val previous: SimScreen) : SimScreen
     data object History : SimScreen
     data class Payment(val txn: String, val fromHistory: Boolean) : SimScreen
 }
@@ -42,7 +47,7 @@ class SimulationViewModel(
     var now by mutableLongStateOf(clock())
         private set
 
-    private var isSending = false
+    private var sending: Job? = null
 
     /** When each payment was last asked about, in Unix seconds. */
     private val lastAsked = mutableStateMapOf<String, Long>()
@@ -74,15 +79,11 @@ class SimulationViewModel(
 
     fun send() {
         val confirm = screen as? SimScreen.Confirm ?: return
-        if (isSending) return
-        isSending = true
-        viewModelScope.launch {
-            try {
-                val txn = gateway.pay(confirm.draft.payeeVpa, confirm.amountPaise)
-                screen = SimScreen.Payment(txn, fromHistory = false)
-            } finally {
-                isSending = false
-            }
+        if (sending?.isActive == true) return
+        if (gateway.route.value == Route.SHOP) screen = SimScreen.Connecting(confirm)
+        sending = viewModelScope.launch {
+            val txn = gateway.pay(confirm.draft.payeeVpa, confirm.amountPaise)
+            screen = if (txn != null) SimScreen.Payment(txn, fromHistory = false) else SimScreen.NoShop(confirm)
         }
     }
 
@@ -90,15 +91,22 @@ class SimulationViewModel(
         now = clock()
     }
 
-    /** Each question may cost two texts, so leave time for an answer before asking again. */
-    fun mayAsk(payment: SimPaymentRow): Boolean =
-        now - maxOf(payment.issuedAt, lastAsked[payment.txn] ?: 0) >= SECONDS_BETWEEN_QUESTIONS
+    /** Leaves time for an answer before asking again. By SMS, each question may also cost two texts. */
+    fun mayAsk(payment: SimPaymentRow): Boolean {
+        val pause = if (gateway.route.value == Route.SHOP) SECONDS_BETWEEN_QUESTIONS_AT_SHOP else SECONDS_BETWEEN_QUESTIONS
+        return now - maxOf(payment.issuedAt, lastAsked[payment.txn] ?: 0) >= pause
+    }
 
     fun askStatus(payment: SimPaymentRow) {
         tick()
         if (payment.state !in listOf(PaymentState.UNKNOWN, PaymentState.SUCCESS) || !mayAsk(payment)) return
         lastAsked[payment.txn] = now
-        viewModelScope.launch { gateway.askStatus(payment.txn) }
+        val from = screen
+        viewModelScope.launch {
+            if (gateway.askStatus(payment.txn)) return@launch
+            lastAsked.remove(payment.txn)
+            if (screen == from) screen = SimScreen.NoShop(from)
+        }
     }
 
     fun scan() {
@@ -120,6 +128,11 @@ class SimulationViewModel(
     fun back() {
         screen = when (val current = screen) {
             is SimScreen.Confirm -> SimScreen.Review(current.draft, current.amountText)
+            is SimScreen.Connecting -> {
+                sending?.cancel()
+                current.confirm
+            }
+            is SimScreen.NoShop -> current.previous
             is SimScreen.Payment -> if (current.fromHistory) SimScreen.History else SimScreen.Home
             else -> SimScreen.Home
         }
@@ -131,5 +144,6 @@ class SimulationViewModel(
         /** The message format stores the amount in 32 bits. The simulated bank's own limit is far lower. */
         const val MAX_AMOUNT_PAISE = 0xFFFF_FFFFL
         const val SECONDS_BETWEEN_QUESTIONS = 120
+        const val SECONDS_BETWEEN_QUESTIONS_AT_SHOP = 12
     }
 }

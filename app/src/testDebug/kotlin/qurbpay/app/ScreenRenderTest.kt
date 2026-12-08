@@ -24,7 +24,10 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import qurbpay.app.simulation.ConnectingScreen
+import qurbpay.app.simulation.NoShopScreen
 import qurbpay.app.simulation.NotLinkedScreen
+import qurbpay.app.simulation.Route
 import qurbpay.app.simulation.SimConfirmScreen
 import qurbpay.app.simulation.SimHistoryScreen
 import qurbpay.app.simulation.SimPaymentRow
@@ -102,7 +105,10 @@ class ScreenRenderTest {
         "sim-home" to { HomeScreen(HomeState(), {}, {}, {}) },
         "sim-scan" to { ScanScreen({}, {}, fakeCamera) },
         "sim-review" to { ReviewScreen(Screen.Review(draft(""), "20"), {}, {}) },
-        "sim-confirm" to { SimConfirmScreen(SimScreen.Confirm(draft(""), "120.50", 120_50), {}, {}) },
+        "sim-confirm" to { SimConfirmScreen(SimScreen.Confirm(draft(""), "120.50", 120_50), Route.SMS, {}, {}, {}) },
+        "sim-confirm-shop" to { SimConfirmScreen(SimScreen.Confirm(draft(""), "120.50", 120_50), Route.SHOP, {}, {}, {}) },
+        "sim-connecting" to { ConnectingScreen {} },
+        "sim-no-shop" to { NoShopScreen {} },
         "sim-help" to { SheetContent { SimulationHelp() } },
         "sim-waiting" to { SimPaymentScreen(simPayment(PaymentState.UNKNOWN), time / 1000, false, {}, {}) },
         "sim-late" to { SimPaymentScreen(simPayment(PaymentState.UNKNOWN), time / 1000 + 601, true, {}, {}) },

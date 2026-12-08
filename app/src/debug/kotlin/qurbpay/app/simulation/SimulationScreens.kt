@@ -1,6 +1,11 @@
 package qurbpay.app.simulation
 
+import android.app.Activity
+import android.bluetooth.BluetoothAdapter
+import android.content.Intent
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -28,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -62,6 +68,8 @@ import qurbpay.payment.formatRupees
 fun SimulationApp(viewModel: SimulationViewModel) {
     val deviceId by viewModel.gateway.deviceId.collectAsStateWithLifecycle(null)
     val payments by viewModel.gateway.payments.collectAsStateWithLifecycle(emptyList())
+    val route by viewModel.gateway.route.collectAsStateWithLifecycle()
+    val bluetooth = rememberBluetooth(viewModel)
     SimulationFrame {
         if (deviceId == null) {
             NotLinkedScreen()
@@ -85,7 +93,9 @@ fun SimulationApp(viewModel: SimulationViewModel) {
                 top = { TopBar(viewModel::back) },
             ) { MainButton(R.string.scan_again, viewModel::scan, icon = R.drawable.ic_qr_code) }
             is SimScreen.Review -> ReviewScreen(Screen.Review(screen.draft, screen.amountText), viewModel::onAmountEntered, viewModel::back)
-            is SimScreen.Confirm -> SimConfirmScreen(screen, viewModel::send, viewModel::back)
+            is SimScreen.Confirm -> SimConfirmScreen(screen, route, bluetooth.onSwitch, bluetooth.onSend, viewModel::back)
+            is SimScreen.Connecting -> ConnectingScreen(viewModel::back)
+            is SimScreen.NoShop -> NoShopScreen(viewModel::back)
             SimScreen.History -> SimHistoryScreen(payments, viewModel.now, viewModel::showPayment, viewModel::back)
             is SimScreen.Payment -> payments.find { it.txn == screen.txn }?.let { payment ->
                 SimPaymentScreen(payment, viewModel.now, viewModel.mayAsk(payment), { viewModel.askStatus(payment) }, viewModel::back)
@@ -124,8 +134,52 @@ fun NotLinkedScreen() {
     StatePage(Dots.CROSS, Ui.quiet, stringResource(R.string.sim_not_linked), stringResource(R.string.sim_not_linked_line)) { }
 }
 
+/** [onSwitch] is null if this phone cannot use the Bluetooth demo. */
+private class BluetoothActions(val onSwitch: (() -> Unit)?, val onSend: () -> Unit)
+
+/** Asks for the permission and for Bluetooth itself only when the user has chosen that way to pay. */
 @Composable
-fun SimConfirmScreen(screen: SimScreen.Confirm, onSend: () -> Unit, onBack: () -> Unit) {
+private fun rememberBluetooth(viewModel: SimulationViewModel): BluetoothActions {
+    val context = LocalContext.current
+    val gateway = viewModel.gateway
+    val turnOn = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) viewModel.send()
+    }
+    val allow = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
+        gateway.use(if (answers.values.all { it }) Route.SHOP else Route.SMS)
+    }
+    val onSwitch = {
+        when {
+            gateway.route.value == Route.SHOP -> gateway.use(Route.SMS)
+            context.bluetoothState() == BluetoothState.NOT_ALLOWED -> allow.launch(bluetoothPermissions)
+            else -> gateway.use(Route.SHOP)
+        }
+    }
+    val onSend = {
+        when (if (gateway.route.value == Route.SHOP) context.bluetoothState() else BluetoothState.READY) {
+            BluetoothState.READY -> viewModel.send()
+            BluetoothState.OFF -> turnOn.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+            BluetoothState.NOT_ALLOWED -> allow.launch(bluetoothPermissions)
+            BluetoothState.UNSUPPORTED -> gateway.use(Route.SMS)
+        }
+    }
+    return BluetoothActions(onSwitch.takeIf { context.bluetoothState() != BluetoothState.UNSUPPORTED }, onSend)
+}
+
+@Composable
+fun ConnectingScreen(onBack: () -> Unit) {
+    StatePage(Dots.SIGNAL, Ui.paper, stringResource(R.string.sim_connecting), top = { TopBar(onBack) }) { }
+}
+
+@Composable
+fun NoShopScreen(onBack: () -> Unit) {
+    StatePage(Dots.CROSS, Ui.quiet, stringResource(R.string.sim_no_shop), stringResource(R.string.sim_no_shop_line), top = { TopBar(onBack) }) {
+        MainButton(R.string.back, onBack)
+    }
+}
+
+@Composable
+fun SimConfirmScreen(screen: SimScreen.Confirm, route: Route, onSwitch: (() -> Unit)?, onSend: () -> Unit, onBack: () -> Unit) {
     var showHelp by rememberSaveable { mutableStateOf(false) }
     Page(
         { TopBar(onBack) { IconAction(R.drawable.ic_info, R.string.help, { showHelp = true }) } },
@@ -134,7 +188,10 @@ fun SimConfirmScreen(screen: SimScreen.Confirm, onSend: () -> Unit, onBack: () -
         Text(formatRupees(screen.amountPaise), style = Ui.amount)
         Text(screen.draft.payeeVpa, Modifier.padding(bottom = 32.dp), style = Ui.value, color = Ui.quiet)
         Step(stringResource(R.string.sim_path_phone))
-        Step(stringResource(R.string.sim_path_sms))
+        val isShop = route == Route.SHOP
+        Step(stringResource(if (isShop) R.string.sim_path_shop else R.string.sim_path_sms)) {
+            if (onSwitch != null) IconAction(R.drawable.ic_swap, if (isShop) R.string.sim_use_sms else R.string.sim_use_shop, onSwitch)
+        }
         Step(stringResource(R.string.sim_path_bank), isLast = true)
         Text(stringResource(R.string.sim_no_pin), Modifier.padding(top = 16.dp), style = Ui.small, color = Ui.quiet)
     }

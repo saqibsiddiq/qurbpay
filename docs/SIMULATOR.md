@@ -39,6 +39,17 @@ With `-sms` the phone texts its own number, so each message crosses the operator
 
 Nothing is sent without a tap. The relay asks the phone only for texts that start with `QPSIM1:`, and the phone does the filtering. It looks in the inbox for arrivals and among sent texts to report progress. If it prints "NOT SENT AS SMS YET" after you tapped Send, the messaging app used RCS chat. Both directions come from the same number, so the relay offers each text to the bank first and then to the app. The encryption ensures that each accepts only messages meant for it. A text not seen within 3 minutes is treated as lost, and it still counts if it arrives later.
 
+### Bluetooth through the shop
+
+The phone needs no network at all. It hands the sealed message to the shop's device by Bluetooth Low Energy, and that device passes it to the bank over its own connection. Here the laptop plays both. Linux with BlueZ and PyGObject is needed, and Android 13 or later. The phone must have been linked once as described above.
+
+1. Start the bank, then run `python3 simulator/shop/shop.py` from the project's main folder. Add `--loss 0.3` to lose messages on purpose.
+2. Turn on airplane mode on the phone, then Bluetooth.
+3. In QurbPay Demo, scan a demo shop and enter an amount. Tap the two arrows beside **1 SMS** to change it to **Shop, by Bluetooth**, and allow nearby devices.
+4. Tap Send.
+
+The phone looks for a device that offers service `7b1d0001-5f0a-4c57-9d5e-51b2a7c0e3f4` and connects without pairing. It writes the message to characteristic `7b1d0002-…` and gets the answer as a notification from `7b1d0003-…`. Both carry the same text as an SMS. The payment is saved only after the connection stands, so "No shop nearby" means that nothing was sent. After that it is never sent again. If the answer is lost, the user can ask the bank.
+
 ### Automated test
 
 To repeat the automated test, install the debug and test APKs, start the bank with a fresh `-data` directory, then run:
@@ -47,6 +58,8 @@ To repeat the automated test, install the debug and test APKs, start the bank wi
 go run ./relay -data DIR -dir simulation-test -enrol DIR/enrolment.json -loss 0.3 -duplicate 0.3 -delay 5s
 adb shell am instrument -w -r -e relay true -e class qurbpay.app.simulation.SimulationRelayTest org.qurbpay.app.debug.test/androidx.test.runner.AndroidJUnitRunner
 ```
+
+For Bluetooth, turn it on, let the relay above install the keys, start `shop.py` with `--data DIR --loss 0.3`, and use `-e shop true` with `SimulationShopTest`. The app needs the nearby devices permission first. Run `python3 -m unittest discover simulator/shop` for the shop's own tests.
 
 ## Message format
 

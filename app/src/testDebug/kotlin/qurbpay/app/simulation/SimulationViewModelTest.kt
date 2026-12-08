@@ -19,6 +19,8 @@ import qurbpay.payment.PaymentState
 @OptIn(ExperimentalCoroutinesApi::class)
 class SimulationViewModelTest {
     private val sent = mutableListOf<String>()
+    private val route = MutableStateFlow(Route.SMS)
+    private var isShopNear = true
     private var time = 1_000L
     private var gate: CompletableDeferred<Unit>? = null
     private val viewModel by lazy { SimulationViewModel(FakeGateway(), { time }) }
@@ -77,16 +79,72 @@ class SimulationViewModelTest {
         assertEquals("a final answer needs no question", 1, sent.size)
     }
 
+    private fun confirmAtShop() {
+        route.value = Route.SHOP
+        viewModel.scan()
+        viewModel.onQrText("upi://pay?pa=shop@sandbox&am=20")
+        viewModel.onAmountEntered("")
+    }
+
+    @Test
+    fun withoutAShopThereIsNoPayment() {
+        isShopNear = false
+        confirmAtShop()
+        val confirm = viewModel.screen
+        viewModel.send()
+        assertEquals(SimScreen.NoShop(confirm), viewModel.screen)
+        assertTrue(sent.isEmpty())
+        viewModel.back()
+        assertEquals(confirm, viewModel.screen)
+    }
+
+    @Test
+    fun leavingWhileLookingForTheShopSendsNothing() {
+        gate = CompletableDeferred()
+        confirmAtShop()
+        val confirm = viewModel.screen as SimScreen.Confirm
+        viewModel.send()
+        assertEquals(SimScreen.Connecting(confirm), viewModel.screen)
+        viewModel.back()
+        gate!!.complete(Unit)
+        assertEquals(confirm, viewModel.screen)
+        assertTrue(sent.isEmpty())
+        viewModel.send()
+        assertEquals(listOf("pay shop@sandbox 2000"), sent)
+    }
+
+    @Test
+    fun questionThatFoundNoShopCanBeRepeated() {
+        route.value = Route.SHOP
+        val payment = SimPaymentRow("txn", "shop@sandbox", 100, time, time + 600, PaymentState.UNKNOWN)
+        viewModel.showPayment("txn")
+        time += 12
+        isShopNear = false
+        viewModel.askStatus(payment)
+        assertEquals(SimScreen.NoShop(SimScreen.Payment("txn", fromHistory = true)), viewModel.screen)
+        viewModel.back()
+        isShopNear = true
+        viewModel.askStatus(payment)
+        viewModel.askStatus(payment)
+        assertEquals(listOf("ask txn"), sent)
+    }
+
     private inner class FakeGateway : SimulationGateway {
+        override val route = this@SimulationViewModelTest.route
+        override fun use(route: Route) {
+            this.route.value = route
+        }
         override val payments = MutableStateFlow(emptyList<SimPaymentRow>())
         override val deviceId = MutableStateFlow<Long?>(1)
-        override suspend fun pay(payee: String, amountPaise: Long): String {
+        override suspend fun pay(payee: String, amountPaise: Long): String? {
             gate?.await()
+            if (!isShopNear) return null
             sent += "pay $payee $amountPaise"
             return "txn"
         }
-        override suspend fun askStatus(txn: String) {
-            sent += "ask $txn"
+        override suspend fun askStatus(txn: String): Boolean {
+            if (isShopNear) sent += "ask $txn"
+            return isShopNear
         }
         override suspend fun receive() = Unit
     }

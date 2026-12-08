@@ -37,6 +37,10 @@ Store minimal local history in private app storage. Disable or explicitly exclud
 - Enrolling again erases earlier fake payments. A new identity would be told that the bank never saw them, which would look like proof of failure.
 - ADB can read a debug build's private storage, including its history. Use debug builds for testing only.
 - The optional real SMS mode uses ADB's own access to stored SMS, limited to texts with the simulation's prefix. The app gets no SMS permission. Sent texts stay in the messaging app until the user deletes them, and contain only encrypted fake payments.
+- With Bluetooth, any device nearby can pose as the shop. It holds no keys, so it can delay or drop messages but not read, change or invent them. A test on the S23 feeds the app its own message and rubbish, and the payment stays unknown.
+- The sealed message shows the device ID, as it does by SMS. Someone nearby who listens can recognise the same demo phone again. A real design would need changing identifiers.
+- The shop program accepts only text in the message format, at most four messages at a time, and sends the gateway token only to loopback addresses.
+- The Bluetooth permissions exist only in debug builds and are declared as not used for location.
 
 ## Review of 2026-12-08
 

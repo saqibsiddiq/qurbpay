@@ -37,3 +37,6 @@ enrolment*.json
 
 # Personal copies of letters, with contact details
 private/
+
+# Python
+__pycache__/
