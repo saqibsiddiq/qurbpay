@@ -175,6 +175,15 @@ Observed 2026-12-08.
 3. Open one payment and delete it. Then use **Delete all history**. Both ask first, and a warning appears if an outcome is unknown.
 4. Open the recent apps list. QurbPay's content is hidden.
 
+## Hindi draft in the debug build
+
+| Check, 2026-12-08 | Observation |
+| --- | --- |
+| Completeness | Passed. An automated test compares every text with the English one for amounts, `*99#`, PIN, SIM, UPI ID and the number of steps. |
+| Release build | Contains no Hindi app text. |
+| Wording checked by a fluent speaker | **Not done.** See [the review sheet](translations/hindi-review.md). |
+| Layout on the S23 | **Not yet tested.** On Android 13 and later: Settings → Apps → QurbPay → Language. |
+
 ## Expected results and coverage to implement
 
 | Case | Layer and expected result |

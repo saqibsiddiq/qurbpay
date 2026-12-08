@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sim_app_name">QurbPay Simulation</string>
-    <string name="sim_title">Simulation</string>
-    <string name="sim_notice">SIMULATION. This uses fake money and a pretend bank on your laptop. No real payment is made.</string>
-    <string name="sim_not_enrolled">This phone is not linked to the pretend bank. Start the relay on your laptop with an enrolment file.</string>
-    <string name="sim_payee">Pretend payee</string>
-    <string name="sim_payee_invalid">Use a made-up address ending in @sandbox</string>
-    <string name="sim_send">Send fake payment</string>
-    <string name="sim_ask">Ask pretend bank</string>
-    <string name="sim_ask_later">You can ask again 2 minutes after the last message</string>
-    <string name="sim_waiting">Waiting for the pretend bank</string>
-    <string name="sim_success">Simulation successful</string>
-    <string name="sim_failed">Simulation failed</string>
-    <string name="sim_reversed">Simulated money returned</string>
-    <string name="sim_contradiction">The pretend bank gave conflicting answers. Check its records.</string>
-    <string name="sim_payment_line">%1$s to %2$s</string>
+    <string translatable="false" name="sim_app_name">QurbPay Simulation</string>
+    <string translatable="false" name="sim_title">Simulation</string>
+    <string translatable="false" name="sim_notice">SIMULATION. This uses fake money and a pretend bank on your laptop. No real payment is made.</string>
+    <string translatable="false" name="sim_not_enrolled">This phone is not linked to the pretend bank. Start the relay on your laptop with an enrolment file.</string>
+    <string translatable="false" name="sim_payee">Pretend payee</string>
+    <string translatable="false" name="sim_payee_invalid">Use a made-up address ending in @sandbox</string>
+    <string translatable="false" name="sim_send">Send fake payment</string>
+    <string translatable="false" name="sim_ask">Ask pretend bank</string>
+    <string translatable="false" name="sim_ask_later">You can ask again 2 minutes after the last message</string>
+    <string translatable="false" name="sim_waiting">Waiting for the pretend bank</string>
+    <string translatable="false" name="sim_success">Simulation successful</string>
+    <string translatable="false" name="sim_failed">Simulation failed</string>
+    <string translatable="false" name="sim_reversed">Simulated money returned</string>
+    <string translatable="false" name="sim_contradiction">The pretend bank gave conflicting answers. Check its records.</string>
+    <string translatable="false" name="sim_payment_line">%1$s to %2$s</string>
 </resources>

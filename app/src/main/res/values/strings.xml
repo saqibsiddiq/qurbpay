@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">QurbPay</string>
+    <string name="app_name" translatable="false">QurbPay</string>
 
     <string name="scan_prompt">Point the camera at a UPI QR code</string>
     <string name="scan_offline">Works without internet</string>
