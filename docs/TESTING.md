@@ -66,7 +66,7 @@ Observed 2026-12-08.
 | `*99#` menu on Airtel, 2026-12-08 | The menu opened on the S23 with an Airtel SIM and recognised the linked bank. Options in English: 1 Send Money, 3 Check Balance, 4 My Profile, 5 Pending Requests, 6 Transactions, 7 UPI PIN. Read from the screen with the user's permission. Whether Wi-Fi and mobile data were off was not recorded. |
 | `*99#` Send Money submenu, 2026-12-08 | Options in English: 1 Mobile No., 3 UPI ID, 4 Saved Beneficiary, 5 IFSC and A/C No., 00 Back. This matches the steps shown in the app. The app does not give option numbers, because other banks may number them differently. |
 | `*99#` steps after choosing UPI ID, including whether the payee name is shown before the PIN | **Not tested.** Project rules exclude real payments during development. |
-| `*99#` with Wi-Fi and mobile data off | **Not yet confirmed.** |
+| `*99#` with Wi-Fi and mobile data off | Worked through the direct code `*99*1*3#`, called from QurbPay 0.9.0 and confirmed by the owner on 2026-12-08. |
 
 ### Payment flow check to run
 
@@ -198,9 +198,11 @@ Observed 2026-12-08.
 | JVM tests | 69 of 69 passed. New ones cover saving before the call, UNKNOWN at once, refusal of the permission, no switch to another channel, and a hostile payee that must not change the number. Android's call service was imitated. |
 | Screens drawn on the laptop | The new screens were inspected in English, in Hindi and with large text. |
 | Lint and release build | Passed. `CALL_PHONE` is the only new permission. The release build was not run. |
-| New Hindi texts | **Not yet reviewed by a person.** |
-| Calling from QurbPay on the S23, Airtel | The owner followed the check below and reported that it worked, without giving individual results. The app holds two trials of ₹10 to a sandbox address, 81 seconds apart, both UNKNOWN with the note "not paid". The permission was granted. |
-| Same with Wi-Fi and mobile data off, pasting the UPI ID, and whether the phone app flashed up | Part of the same check. **Not individually confirmed.** |
+| New Hindi texts | Approved by the owner on 2026-12-08. |
+| Calling from QurbPay on the S23, Airtel | The owner followed the check below and reported that it worked. The app holds two trials of ₹10 to a sandbox address, 81 seconds apart, both UNKNOWN with the note "not paid". The permission was granted. |
+| Same with Wi-Fi and mobile data off | Worked, confirmed by the owner. |
+| Pasting the UPI ID into the bank's dialog | Worked, confirmed by the owner. Nothing was sent. |
+| Phone app | Did not flash up, confirmed by the owner. |
 | Automated tests on the S23 | 8 of 8 passed without using the screen. Demo payments over the unreliable relay: 13 of 15 on the phone, 1300 paise at the bank, books balanced. |
 
 ### Check to run on the S23

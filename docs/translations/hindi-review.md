@@ -16,7 +16,7 @@ Still open, to be answered by testing: does the \*99# menu show "Send Money" in 
 
 ## Added in version 0.9.0
 
-**Not yet reviewed by a person.**
+Approved by the project's developer on 2026-12-08.
 
 | English | Hindi | Where |
 | --- | --- | --- |

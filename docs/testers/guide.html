@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Try QurbPay</title>
+<style>
+@font-face { font-family: Anek; src: url(../../app/src/main/res/font/anek_regular.ttf); font-weight: 400; }
+@font-face { font-family: Anek; src: url(../../app/src/main/res/font/anek_semibold.ttf); font-weight: 600; }
+@page { size: 100mm 200mm; margin: 0; }
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; background: #0b0c0e; }
+body { font: 400 13.5pt/1.35 Anek, sans-serif; color: #f3f1ea; }
+section { width: 100mm; height: 200mm; padding: 13mm 9mm; background: #0b0c0e; break-after: page; overflow: hidden; }
+section:last-child { break-after: auto; }
+h1 { font: 600 27pt/1.1 Anek, sans-serif; margin-bottom: 5mm; }
+p { margin-bottom: 4mm; }
+.quiet { color: #a3a19b; }
+.care { color: #f2b84b; }
+ol { list-style: none; padding: 0; counter-reset: step; }
+li { counter-increment: step; position: relative; padding: 0 0 5mm 8mm; }
+li::before { content: ""; position: absolute; left: 0; top: 1.7mm; width: 3mm; height: 3mm; border-radius: 50%; background: #f3f1ea; }
+li:not(:last-child)::after { content: ""; position: absolute; left: 1.2mm; top: 6.3mm; bottom: 0; border-left: .6mm dotted #67665f; }
+b { font-weight: 600; }
+.card { background: #191a1e; border-radius: 5mm; padding: 5mm 6mm; margin-bottom: 5mm; line-height: 1.75; }
+</style>
+<section>
+<h1>Try QurbPay</h1>
+<p>QurbPay helps you pay by UPI without internet, through your bank's own menu.</p>
+<p>This test takes 2 minutes. <b>You don't pay anything.</b></p>
+<p class="quiet">You need an Android phone, version 8 or later, with the SIM that is linked to your bank.</p>
+<p class="care">Never tell anyone your UPI PIN. This test doesn't need it.</p>
+<p class="quiet">This is a test version by an independent developer. It is not connected to NPCI, RBI or any bank.</p>
+</section>
+<section>
+<h1>Install</h1>
+<ol>
+<li>Open the QurbPay file you were sent.</li>
+<li>If Android asks, allow this one app to install files.</li>
+<li>Tap <b>Install</b>.</li>
+<li>Turn that permission off again in Settings.</li>
+</ol>
+<p class="care">If your phone warns that the app is harmful or blocks it, stop and tell the person who sent it. Don't turn off your phone's protection.</p>
+</section>
+<section>
+<h1>Test</h1>
+<ol>
+<li>Turn off Wi-Fi and mobile data.</li>
+<li>Open QurbPay and tap the keyboard button.</li>
+<li>Type <b>test@sandbox</b>, then the amount <b>10</b>.</li>
+<li>Tap <b>Open bank menu</b> and allow calls.</li>
+<li>Read what appears. If there is a box to type in, hold it and see if <b>Paste</b> works.</li>
+<li><b>Tap Cancel.</b> Don't send anything.</li>
+<li>In QurbPay, tap <b>Not paid</b>.</li>
+</ol>
+</section>
+<section>
+<h1>Tell us</h1>
+<p>Reply with this. An error is a useful answer too.</p>
+<div class="card">
+Network:<br>
+Bank:<br>
+Phone model:<br>
+What appeared:<br>
+Paste worked:<br>
+Anything confusing:
+</div>
+<p class="care">Write it in words. Screenshots can show your account details.</p>
+<p class="quiet">QurbPay has no internet access and sends nothing to anyone. Its history stays on your phone. Uninstall it to remove everything.</p>
+</section>
+</html>

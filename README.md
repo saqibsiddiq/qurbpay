@@ -26,6 +26,10 @@ Open [docs/fixtures/test-qr-codes.html](docs/fixtures/test-qr-codes.html) in a b
 
 The Gradle wrapper and every downloaded library are pinned by SHA-256. After changing a dependency, add `--write-verification-metadata sha256` to the build command and review the diff of `gradle/verification-metadata.xml`.
 
+## Make a file for other people
+
+`tools/release.sh key` creates a signing key once, outside the project. `tools/release.sh` then tests, builds and signs the current commit into `out/`. See the [tester guide](docs/testers/README.md) and the [privacy page](docs/PRIVACY.md).
+
 ## Licence
 
 [Apache License 2.0](LICENSE). Libraries used by the project keep their own licences. QurbPay is not affiliated with or endorsed by NPCI, RBI or any bank.
