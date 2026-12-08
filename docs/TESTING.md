@@ -197,7 +197,8 @@ Observed 2026-12-08.
 | Direct code `*99*1*3#` | Dialled by the owner in the phone app on the S23. They report that it asks for a UPI ID straight away. |
 | JVM tests | 69 of 69 passed. New ones cover saving before the call, UNKNOWN at once, refusal of the permission, no switch to another channel, and a hostile payee that must not change the number. Android's call service was imitated. |
 | Screens drawn on the laptop | The new screens were inspected in English, in Hindi and with large text. |
-| Lint and release build | Passed. `CALL_PHONE` is the only new permission. The release build was not run. |
+| Lint and release build | Passed. `CALL_PHONE` is the only new permission. |
+| Signed release | Signature verified, and the file has no trace of the demo. Installed on the S23 on 2026-12-08. **Not yet opened.** |
 | New Hindi texts | Approved by the owner on 2026-12-08. |
 | Calling from QurbPay on the S23, Airtel | The owner followed the check below and reported that it worked. The app holds two trials of ₹10 to a sandbox address, 81 seconds apart, both UNKNOWN with the note "not paid". The permission was granted. |
 | Same with Wi-Fi and mobile data off | Worked, confirmed by the owner. |

@@ -11,6 +11,14 @@ The aim is to learn where `*99*1*3#` leads straight to the question for a UPI ID
 
 > I'm testing QurbPay, an app I'm making for paying by UPI without internet. Could you try it for 2 minutes? You don't pay anything. The guide shows what to do. Please install only the file I send you, and never tell me or anyone your PIN.
 
+## Files made
+
+Every QurbPay release must carry this certificate: SHA-256 `d4049d0277bd84424bf9330813cd3c48c6ec37ec1f787885cc9dd3d2e77d4026`.
+
+| Version | Commit | SHA-256 of the file |
+| --- | --- | --- |
+| 0.9.0 | 64b0a22 | `b9fa8cab25d1b72c6293ccce84c9db2b22064f95f9f0cf2e71ceb815cca5d23d` |
+
 ## Results
 
 | Date | Network | Bank | Phone and Android | What appeared | Paste | Without internet |
