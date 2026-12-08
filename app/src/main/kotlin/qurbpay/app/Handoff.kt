@@ -21,6 +21,9 @@ interface Handoff {
     /** Fills in the bank menu code in the phone app. Returns false only if no phone app could be opened. */
     fun openDialer(): Boolean
 
+    /** Calls are allowed and no obvious problem, such as airplane mode, was seen. */
+    fun canCallNow(): Boolean
+
     /**
      * Copies the UPI ID and calls the bank menu without leaving the app. The user answers in Android's own dialog,
      * which this app cannot read. Returns false only if no call was placed.
@@ -52,6 +55,8 @@ class SystemHandoff(private val context: Context) : Handoff {
             false
         }
     }
+
+    override fun canCallNow(): Boolean = context.mayCall() && context.cellularHint() == null
 
     override fun callBankMenu(payeeVpa: String): Boolean {
         val telecom = context.getSystemService(TelecomManager::class.java)

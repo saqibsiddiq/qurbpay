@@ -53,8 +53,8 @@ class ScreenRenderTest {
     private fun attempt(id: Int, state: PaymentState, report: UserReport? = null, vpa: String = "chaistall@sandbox") =
         PaymentAttempt("$id", Channel.USSD, vpa, "Demo Tea Stall", 12_050L * id, state, time - id * 7_000_000L, report)
 
-    private fun confirm(query: String = "", earlier: PaymentAttempt? = null, internet: Boolean = false, blocker: UssdBlocker? = null) =
-        Screen.Confirm(draft(query), "120.50", 120_50, blocker, internet, earlier)
+    private fun confirm(query: String = "", earlier: PaymentAttempt? = null, blocker: UssdBlocker? = null) =
+        Screen.Confirm(draft(query), "120.50", 120_50, blocker, earlier)
 
     private val history = listOf(
         attempt(1, PaymentState.UNKNOWN),
@@ -78,18 +78,17 @@ class ScreenRenderTest {
         "home-nothing" to { HomeScreen(HomeState(hasInternet = false, canCall = false), {}, {}, {}) },
         "scan" to { ScanScreen({}, {}, fakeCamera) },
         "enter" to { EnterVpaScreen({}, {}) },
-        "review-open" to { ReviewScreen(Screen.Review(draft("")), {}, {}) },
-        "review-typed" to { ReviewScreen(Screen.Review(draft(""), "120.50"), {}, {}) },
-        "review-fixed" to { ReviewScreen(Screen.Review(draft("&am=120.50&tr=ORDER-17&tn=Two teas&sign=x")), {}, {}) },
-        "pay" to { ConfirmScreen(confirm(), null, true, {}, {}, {}, {}) },
-        "pay-permission" to { ConfirmScreen(confirm(), null, false, {}, {}, {}, {}) },
-        "pay-phone-app" to { ConfirmScreen(confirm().copy(byPhoneApp = true), null, false, {}, {}, {}, {}) },
+        "review-open" to { ReviewScreen(Screen.Review(draft("")), {}, {}, R.string.pay) {} },
+        "review-typed" to { ReviewScreen(Screen.Review(draft(""), "120.50"), {}, {}, R.string.pay) {} },
+        "review-fixed" to { ReviewScreen(Screen.Review(draft("&am=120.50&tr=ORDER-17&tn=Two teas&sign=x")), {}, {}, R.string.pay) {} },
+        "pay" to { ConfirmScreen(confirm(), null, true, {}, {}, {}) },
+        "pay-permission" to { ConfirmScreen(confirm(), null, false, {}, {}, {}) },
+        "pay-phone-app" to { ConfirmScreen(confirm().copy(byPhoneApp = true), null, false, {}, {}, {}) },
         "bank-menu" to { BankMenuScreen(Screen.BankMenu("1", "chaistall@sandbox", 120_50), {}, {}) },
-        "pay-online" to { ConfirmScreen(confirm(internet = true), null, true, {}, {}, {}, {}) },
-        "pay-again" to { ConfirmScreen(confirm(earlier = history[0]), null, true, {}, {}, {}, {}) },
-        "pay-blocked" to { ConfirmScreen(confirm("&tr=1", blocker = UssdBlocker.HAS_REFERENCE), null, true, {}, {}, {}, {}) },
-        "help" to { SheetContent { PaymentHelp(byPhoneApp = false) { OtherButton(R.string.use_phone_app, {}) } } },
-        "help-phone-app" to { SheetContent { PaymentHelp(byPhoneApp = true) } },
+        "pay-again" to { ConfirmScreen(confirm(earlier = history[0]), null, true, {}, {}, {}) },
+        "pay-blocked" to { ConfirmScreen(confirm("&tr=1", blocker = UssdBlocker.HAS_REFERENCE), null, true, {}, {}, {}) },
+        "help" to { SheetContent { PaymentHelp(byPhoneApp = false) {} } },
+        "help-phone-app" to { SheetContent { PaymentHelp(byPhoneApp = true) {} } },
         "details" to { SheetContent { CodeDetails(draft("&tr=ORDER-17&tn=Two teas&sign=x")) } },
         "history" to { HistoryScreen(history, {}, {}, {}) },
         "history-empty" to { HistoryScreen(emptyList(), {}, {}, {}) },

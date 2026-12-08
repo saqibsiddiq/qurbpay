@@ -25,13 +25,14 @@ sealed interface Screen {
     data object Scan : Screen
     data object EnterVpa : Screen
     data class Rejected(val error: DraftError) : Screen
-    data class Review(val draft: UpiDraft, val amountText: String = "") : Screen
+    data class Review(val draft: UpiDraft, val amountText: String = "", val byPhoneApp: Boolean = false) : Screen
+
+    /** Shown only if something stands between the Pay button and the bank menu. */
     data class Confirm(
         val draft: UpiDraft,
         val amountText: String,
         val amountPaise: Long,
         val blocker: UssdBlocker?,
-        val hasInternet: Boolean,
         /** An earlier attempt at the same payment whose outcome nobody has settled. */
         val earlier: PaymentAttempt?,
         /** Calling from here is not allowed or not wanted, so the user calls from the phone app. */
@@ -97,6 +98,7 @@ class PaymentViewModel(private val store: PaymentStore, private val handoff: Han
         }
     }
 
+    /** Pays at once, unless the user has to see or decide something first. */
     fun onAmountEntered(amountText: String) {
         val review = screen as? Screen.Review ?: return
         val amount = review.draft.checkAmount(amountText) as? AmountCheck.Valid ?: return
@@ -104,14 +106,17 @@ class PaymentViewModel(private val store: PaymentStore, private val handoff: Han
             val earlier = store.findUnresolved(review.draft.payeeVpa, amount.paise)
             if (screen != review) return@launch
             val blocker = UssdBanking.blocker(review.draft, amount.paise)
-            screen = Screen.Confirm(
-                review.draft, amountText, amount.paise, blocker, handoff.hasInternet(), earlier,
-            )
+            screen = Screen.Confirm(review.draft, amountText, amount.paise, blocker, earlier, review.byPhoneApp)
+            if (earlier == null && !review.byPhoneApp && handoff.canCallNow()) pay()
         }
     }
 
     fun usePhoneApp() {
-        screen = (screen as? Screen.Confirm ?: return).copy(byPhoneApp = true)
+        screen = when (val current = screen) {
+            is Screen.Review -> current.copy(byPhoneApp = true)
+            is Screen.Confirm -> current.copy(byPhoneApp = true)
+            else -> return
+        }
     }
 
     /** Records the attempt first, so that a crash or a closed app cannot lose a payment that may have happened. */

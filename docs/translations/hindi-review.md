@@ -14,13 +14,22 @@ Pre-checked on 2026-12-08 with a second AI assistant. This is not the human revi
 
 Still open, to be answered by testing: does the \*99# menu show "Send Money" in English when the user has chosen Hindi? If not, the step must name the Hindi option too.
 
+## Added in version 0.10.0
+
+**Not yet reviewed by a person.** In Help, step 1 now says “पैसे दें” दबाएँ, because the button was renamed.
+
+| English | Hindi | Where |
+| --- | --- | --- |
+| Pay | पैसे दें | Main button |
+| Pay with your usual UPI app when you have internet. | इंटरनेट होने पर अपने रोज़ के UPI ऐप से पैसे दें। | Codes that \*99# cannot pay |
+
 ## Added in version 0.9.0
 
 Approved by the project's developer on 2026-12-08.
 
 | English | Hindi | Where |
 | --- | --- | --- |
-| Open bank menu | बैंक मेन्यू खोलें | Main button on the payment screen |
+| Open bank menu | बैंक मेन्यू खोलें | Removed in version 0.10.0 |
 | Use the phone app instead | फ़ोन ऐप से करें | Button in Help |
 | Android will ask to allow calls. QurbPay only calls your bank's menu. | Android कॉल की अनुमति माँगेगा। QurbPay सिर्फ़ आपके बैंक के मेन्यू पर कॉल करता है। | Above the button until calls are allowed |
 | 1. Tap Open bank menu. The UPI ID is copied for you.<br>2. If the phone asks for a SIM, choose the one linked to your bank account.<br>3. Paste the UPI ID, then type the amount.<br>4. If your bank shows a name, check it before you enter your UPI PIN. | 1. “बैंक मेन्यू खोलें” दबाएँ। UPI ID अपने आप कॉपी हो जाएगी।<br>2. अगर फ़ोन SIM चुनने को कहे, तो वह SIM चुनें जो आपके बैंक खाते से जुड़ा है।<br>3. UPI ID पेस्ट करें, फिर रकम लिखें।<br>4. अगर बैंक कोई नाम दिखाए, तो अपना UPI PIN डालने से पहले उसे जाँच लें। | Help |

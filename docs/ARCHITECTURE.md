@@ -17,7 +17,9 @@ Room stores two tables: `attempt` holds the current state and `state_change` is 
 ### Handoff to `*99#`
 
 1. The attempt is saved as AWAITING_AUTHORIZATION before anything is called or opened. If saving fails, nothing happens.
-2. **Open bank menu** copies the UPI ID and asks Android to call `*99*1*3#`, which leads straight to the question for a UPI ID. Android's own dialog asks the questions. The user pastes the UPI ID and types the amount and PIN there. QurbPay cannot read or fill that dialog.
+2. **Pay** copies the UPI ID and asks Android to call `*99*1*3#`, which leads straight to the question for a UPI ID. Android's own dialog asks the questions. The user pastes the UPI ID and types the amount and PIN there. QurbPay cannot read or fill that dialog.
+   - One tap is enough. A further screen appears only if calls are not allowed yet, an obvious problem such as airplane mode was seen, the same payment is unresolved, or the user chose the phone app.
+   - The dialog cannot be replaced by QurbPay's own screen. Android has no public way to answer a bank menu. Details cannot safely go into the code either: on the standard route, [Android's dialling code](https://android.googlesource.com/platform/frameworks/opt/telephony/+/refs/heads/main/src/java/com/android/internal/telephony/GsmCdmaPhone.java) removes letters, `@` and the decimal point, so ₹12.50 could become ₹1250. The PIN belongs in the bank's dialog in any case.
    - This needs the `CALL_PHONE` permission, which is asked for at that moment. The number is a constant, and nothing from a QR code can reach it.
    - The attempt becomes UNKNOWN as soon as the call is placed, because the dialog may never pause the app. The details stay on screen behind it.
 3. If the permission is refused, or the user prefers it, `ACTION_DIAL` fills in `*99#` in the phone app and the user decides whether to call. Returning to QurbPay, or restarting it after it was killed, changes the attempt to UNKNOWN. A failed call never moves to the phone app by itself.
@@ -28,7 +30,7 @@ The option is not offered above ₹5,000, the [per-payment limit in bank FAQs](h
 
 ### Paying with internet
 
-The payment screen advises using the user's own UPI app to scan the code, and puts this first when Android reports working internet. Build 0.3.0 could pass the code to another app. This was removed because NPCI bars such payments to individuals and most shops. Old test entries keep the channel name `UPI_APP` in the database.
+Help advises using the user's own UPI app to scan the code. So does the screen for codes that cannot be paid through `*99#`. Build 0.3.0 could pass the code to another app. This was removed because NPCI bars such payments to individuals and most shops. Old test entries keep the channel name `UPI_APP` in the database.
 
 ### Deleting history
 

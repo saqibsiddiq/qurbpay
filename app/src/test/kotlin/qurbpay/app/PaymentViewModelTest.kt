@@ -159,6 +159,32 @@ class PaymentViewModelTest {
     }
 
     @Test
+    fun oneTapOnPayIsEnoughWhenNothingIsInTheWay() {
+        handoff.canCall = true
+        viewModel.scan()
+        viewModel.onQrText("upi://pay?pa=fixture@sandbox")
+        viewModel.onAmountEntered("10")
+        viewModel.onAmountEntered("10")
+        assertEquals(listOf("begin", "call fixture@sandbox"), log)
+        assertTrue(viewModel.screen is Screen.BankMenu)
+    }
+
+    @Test
+    fun oneTapNeverSkipsAWarningOrTheUsersChoice() {
+        handoff.canCall = true
+        store.rows.value = listOf(store.attempt("old", PaymentState.UNKNOWN))
+        assertNotNull(confirm().earlier)
+        assertEquals(UssdBlocker.HAS_REFERENCE, confirm("&tr=ORDER1", "11").blocker)
+        assertEquals(UssdBlocker.OVER_LIMIT, confirm(amount = "5000.01").blocker)
+        viewModel.scan()
+        viewModel.onQrText("upi://pay?pa=fixture@sandbox")
+        viewModel.usePhoneApp()
+        viewModel.onAmountEntered("12")
+        assertTrue((viewModel.screen as Screen.Confirm).byPhoneApp)
+        assertTrue(log.isEmpty())
+    }
+
+    @Test
     fun leavingTheBankMenuNeverMeansPaid() {
         confirm()
         viewModel.pay()
@@ -222,7 +248,9 @@ class PaymentViewModelTest {
 
     private inner class FakeHandoff : Handoff {
         var works = true
+        var canCall = false
         override fun hasInternet() = true
+        override fun canCallNow() = canCall
         override fun openDialer(): Boolean {
             log += "dialer"
             return works

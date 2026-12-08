@@ -86,8 +86,9 @@
     <string name="help">Help</string>
 
     <!-- New, version 0.9.0. -->
-    <string name="open_bank_menu">Open bank menu</string>
+    <string name="pay">Pay</string>
+    <string name="online_instead">Pay with your usual UPI app when you have internet.</string>
     <string name="use_phone_app">Use the phone app instead</string>
     <string name="call_permission">Android will ask to allow calls. QurbPay only calls your bank\'s menu.</string>
-    <string name="bank_menu_steps">1. Tap Open bank menu. The UPI ID is copied for you.\n2. If the phone asks for a SIM, choose the one linked to your bank account.\n3. Paste the UPI ID, then type the amount.\n4. If your bank shows a name, check it before you enter your UPI PIN.</string>
+    <string name="bank_menu_steps">1. Tap Pay. The UPI ID is copied for you.\n2. If the phone asks for a SIM, choose the one linked to your bank account.\n3. Paste the UPI ID, then type the amount.\n4. If your bank shows a name, check it before you enter your UPI PIN.</string>
 </resources>

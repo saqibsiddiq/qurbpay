@@ -66,7 +66,13 @@ fun EnterVpaScreen(onEntered: (UpiDraft) -> Unit, onBack: () -> Unit) {
 
 /** Who and how much. The UPI ID decides who is paid, so it is always shown in full. */
 @Composable
-fun ReviewScreen(screen: Screen.Review, onAmountEntered: (String) -> Unit, onBack: () -> Unit) {
+fun ReviewScreen(
+    screen: Screen.Review,
+    onAmountEntered: (String) -> Unit,
+    onBack: () -> Unit,
+    @StringRes button: Int = R.string.next,
+    help: (@Composable (close: () -> Unit) -> Unit)? = null,
+) {
     val draft = screen.draft
     val field = rememberTextFieldState(screen.amountText)
     var refused by rememberSaveable(screen) { mutableStateOf<String?>(null) }
@@ -78,8 +84,8 @@ fun ReviewScreen(screen: Screen.Review, onAmountEntered: (String) -> Unit, onBac
     }
     val hasMore = draft.reference != null || draft.note != null || draft.hasUncheckedSignature
     Page(
-        { TopBar(onBack) { if (hasMore) IconAction(R.drawable.ic_info, R.string.details, { showDetails = true }) } },
-        actions = { MainButton(R.string.next, ::submit, enabled = draft.amountPaise != null || amountText.isNotBlank()) },
+        { TopBar(onBack) { if (hasMore || help != null) IconAction(R.drawable.ic_info, if (hasMore) R.string.details else R.string.help, { showDetails = true }) } },
+        actions = { MainButton(button, ::submit, enabled = draft.amountPaise != null || amountText.isNotBlank()) },
     ) {
         BigWords(draft.payeeVpa)
         draft.payeeName?.let { name ->
@@ -97,7 +103,12 @@ fun ReviewScreen(screen: Screen.Review, onAmountEntered: (String) -> Unit, onBac
         }
         Text(stringResource(R.string.ask_shop), Modifier.padding(top = 12.dp), style = Ui.small, color = Ui.quiet)
     }
-    if (showDetails) Sheet({ showDetails = false }) { CodeDetails(draft) }
+    if (showDetails) {
+        Sheet({ showDetails = false }) {
+            if (hasMore) CodeDetails(draft)
+            help?.invoke { showDetails = false }
+        }
+    }
 }
 
 /** What else the code says, in its own words and not the app's. */
@@ -116,13 +127,10 @@ fun ConfirmScreen(
     hint: CellularHint?,
     mayCall: Boolean,
     onPay: () -> Unit,
-    onUsePhoneApp: () -> Unit,
     onScanAgain: () -> Unit,
     onBack: () -> Unit,
 ) {
-    var showHelp by rememberSaveable { mutableStateOf(false) }
     var checkedBank by rememberSaveable(screen) { mutableStateOf(false) }
-    val top: @Composable () -> Unit = { TopBar(onBack) { IconAction(R.drawable.ic_info, R.string.help, { showHelp = true }) } }
     val blocker = screen.blocker
     if (blocker != null) {
         StatePage(
@@ -130,24 +138,22 @@ fun ConfirmScreen(
             Ui.unknown,
             stringResource(R.string.rejected_title),
             stringResource(blocker.message(), formatRupees(UssdBanking.LIMIT_PAISE)),
-            top = top,
+            top = { TopBar(onBack) },
+            more = { Text(stringResource(R.string.online_instead), Modifier.padding(top = 12.dp)) },
         ) {
-            OtherButton(R.string.online_title, { showHelp = true }, icon = R.drawable.ic_wifi_high)
             MainButton(R.string.scan_again, onScanAgain, icon = R.drawable.ic_qr_code)
         }
     } else {
         Page(
-            top,
+            { TopBar(onBack) },
             actions = {
                 if (screen.earlier != null) PayingTwice(screen.earlier, checkedBank) { checkedBank = it }
                 if (hint != null) Warning(stringResource(hint.message))
-                if (screen.hasInternet) OtherButton(R.string.online_title, { showHelp = true }, icon = R.drawable.ic_wifi_high)
                 // Android's own question sounds broader than what the app does.
                 if (!screen.byPhoneApp && !mayCall) Text(stringResource(R.string.call_permission), style = Ui.small, color = Ui.quiet)
                 MainButton(
-                    if (screen.byPhoneApp) R.string.open_dialer else R.string.open_bank_menu,
+                    if (screen.byPhoneApp) R.string.open_dialer else R.string.pay,
                     onPay,
-                    icon = R.drawable.ic_phone,
                     enabled = screen.earlier == null || checkedBank,
                 )
             },
@@ -157,18 +163,6 @@ fun ConfirmScreen(
                 Step(stringResource(R.string.menu_send_money))
             }
             WhatToType(screen.draft.payeeVpa, screen.amountPaise)
-        }
-    }
-    if (showHelp) {
-        Sheet({ showHelp = false }) {
-            PaymentHelp(screen.byPhoneApp) {
-                if (blocker == null && !screen.byPhoneApp) {
-                    OtherButton(R.string.use_phone_app, {
-                        showHelp = false
-                        onUsePhoneApp()
-                    })
-                }
-            }
         }
     }
 }
@@ -216,11 +210,11 @@ private fun PayingTwice(earlier: PaymentAttempt, checked: Boolean, onChecked: (B
 }
 
 @Composable
-fun PaymentHelp(byPhoneApp: Boolean, otherWay: @Composable () -> Unit = {}) {
+fun PaymentHelp(byPhoneApp: Boolean, onUsePhoneApp: () -> Unit) {
     SheetTitle(R.string.ussd_title)
     NumberedSteps(stringResource(if (byPhoneApp) R.string.ussd_steps else R.string.bank_menu_steps))
     Text(stringResource(R.string.ussd_caveat), style = Ui.small, color = Ui.quiet)
-    otherWay()
+    if (!byPhoneApp) OtherButton(R.string.use_phone_app, onUsePhoneApp)
     SheetTitle(R.string.online_title)
     Text(stringResource(R.string.online_advice))
 }

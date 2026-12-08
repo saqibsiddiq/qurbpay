@@ -51,13 +51,17 @@ fun QurbPayApp(viewModel: PaymentViewModel) {
                 stringResource(screen.error.message()),
                 top = { TopBar(viewModel::back) },
             ) { MainButton(R.string.scan_again, viewModel::scan, icon = R.drawable.ic_qr_code) }
-            is Screen.Review -> ReviewScreen(screen, viewModel::onAmountEntered, viewModel::back)
+            is Screen.Review -> ReviewScreen(screen, viewModel::onAmountEntered, viewModel::back, R.string.pay) { close ->
+                PaymentHelp(screen.byPhoneApp) {
+                    close()
+                    viewModel.usePhoneApp()
+                }
+            }
             is Screen.Confirm -> ConfirmScreen(
                 screen,
                 hint,
                 mayCall,
                 onPay = { if (screen.byPhoneApp || mayCall) viewModel.pay() else askToCall.launch(Manifest.permission.CALL_PHONE) },
-                viewModel::usePhoneApp,
                 viewModel::scan,
                 viewModel::back,
             )

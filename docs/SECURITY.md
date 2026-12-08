@@ -18,7 +18,7 @@ Store minimal local history in private app storage. Disable or explicitly exclud
 - No accessibility service or overlay is used. Other apps fill in the bank's dialog that way, which would also let them see the PIN.
 - The app's own code path cannot set SUBMITTED, PENDING, SUCCESS or REVERSED. Tests check every combination.
 - History and result screens hide all but the last four digits of mobile numbers. The full UPI ID is stored, and shown before payment so the user can check it.
-- Copying a UPI ID places it on the system clipboard, where the app in front can read it. This happens only when the user taps Copy or Open bank menu.
+- Copying a UPI ID places it on the system clipboard, where the app in front can read it. This happens only when the user taps Copy or Pay.
 
 ## Implemented controls (simulated bank)
 
