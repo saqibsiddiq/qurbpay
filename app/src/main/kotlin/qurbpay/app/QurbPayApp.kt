@@ -26,15 +26,15 @@ fun QurbPayApp(viewModel: PaymentViewModel) {
                 onAction = viewModel::scan,
             )
             is Screen.Review -> ReviewScreen(screen, viewModel::onAmountEntered, viewModel::scan)
-            is Screen.Confirm -> ConfirmScreen(
-                screen,
-                onUpiApp = viewModel::payWithUpiApp,
-                onUssd = viewModel::payByUssd,
-                onBack = viewModel::back,
-            )
-            Screen.History -> HistoryScreen(attempts, viewModel::showAttempt, viewModel::scan)
+            is Screen.Confirm -> ConfirmScreen(screen, viewModel::openDialer, viewModel::back)
+            Screen.History -> HistoryScreen(attempts, viewModel::showAttempt, viewModel::scan, viewModel::deleteAll)
             is Screen.Attempt -> attempts?.find { it.id == screen.id }?.let { attempt ->
-                AttemptScreen(attempt, onReport = { viewModel.report(attempt.id, it) }, onDone = viewModel::back)
+                AttemptScreen(
+                    attempt,
+                    onReport = { viewModel.report(attempt.id, it) },
+                    onDelete = { viewModel.delete(attempt.id) },
+                    onDone = viewModel::back,
+                )
             }
         }
     }

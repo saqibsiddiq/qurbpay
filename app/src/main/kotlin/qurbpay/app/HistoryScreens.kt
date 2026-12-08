@@ -10,12 +10,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,7 +35,12 @@ import qurbpay.payment.formatRupees
 import qurbpay.payment.maskMobileNumbers
 
 @Composable
-fun HistoryScreen(attempts: List<PaymentAttempt>?, onOpen: (String) -> Unit, onScan: () -> Unit) {
+fun HistoryScreen(
+    attempts: List<PaymentAttempt>?,
+    onOpen: (String) -> Unit,
+    onScan: () -> Unit,
+    onDeleteAll: () -> Unit,
+) {
     if (attempts == null) return
     if (attempts.isEmpty()) {
         MessageScreen(
@@ -46,7 +57,8 @@ fun HistoryScreen(attempts: List<PaymentAttempt>?, onOpen: (String) -> Unit, onS
             Column(Modifier.fillMaxWidth().clickable { onOpen(attempt.id) }.padding(horizontal = 24.dp, vertical = 16.dp)) {
                 Row {
                     Text(
-                        maskMobileNumbers(attempt.payeeName ?: attempt.payeeVpa),
+                        // Anyone can put any name in a QR code, so the UPI ID identifies the payment.
+                        maskMobileNumbers(attempt.payeeVpa),
                         Modifier.weight(1f),
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
@@ -67,11 +79,56 @@ fun HistoryScreen(attempts: List<PaymentAttempt>?, onOpen: (String) -> Unit, onS
             }
             HorizontalDivider()
         }
+        item {
+            DeleteButton(
+                label = R.string.delete_all,
+                question = R.string.delete_all_question,
+                warning = if (attempts.any { it.isUnresolved }) R.string.delete_unresolved_warning else null,
+                onDelete = onDeleteAll,
+                modifier = Modifier.padding(24.dp),
+            )
+        }
     }
 }
 
 @Composable
-fun AttemptScreen(attempt: PaymentAttempt, onReport: (UserReport) -> Unit, onDone: () -> Unit) {
+private fun DeleteButton(
+    @StringRes label: Int,
+    @StringRes question: Int,
+    @StringRes warning: Int?,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var asking by rememberSaveable { mutableStateOf(false) }
+    TextButton({ asking = true }, modifier.fillMaxWidth()) {
+        Text(stringResource(label), color = MaterialTheme.colorScheme.error)
+    }
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(stringResource(question)) },
+            text = {
+                val lines = listOfNotNull(R.string.delete_permanent, warning).map { stringResource(it) }
+                Text(lines.joinToString("\n\n"))
+            },
+            confirmButton = {
+                TextButton({
+                    asking = false
+                    onDelete()
+                }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton({ asking = false }) { Text(stringResource(R.string.keep)) } },
+        )
+    }
+}
+
+@Composable
+fun AttemptScreen(
+    attempt: PaymentAttempt,
+    onReport: (UserReport) -> Unit,
+    onDelete: () -> Unit,
+    onDone: () -> Unit,
+) {
     ScrollingPage(attempt.statusLabel()) {
         attempt.explanation()?.let { Notice(stringResource(it)) }
         Detail(R.string.label_amount, formatRupees(attempt.amountPaise), style = MaterialTheme.typography.titleLarge)
@@ -92,6 +149,12 @@ fun AttemptScreen(attempt: PaymentAttempt, onReport: (UserReport) -> Unit, onDon
             }
         }
         Button(onDone, Modifier.fillMaxWidth()) { Text(stringResource(R.string.done)) }
+        DeleteButton(
+            label = R.string.delete_one,
+            question = R.string.delete_one_question,
+            warning = if (attempt.isUnresolved) R.string.delete_unresolved_warning else null,
+            onDelete = onDelete,
+        )
     }
 }
 

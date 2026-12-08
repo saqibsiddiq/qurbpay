@@ -15,56 +15,23 @@ fun UpiDraft.checkAmount(entered: String): AmountCheck {
     return AmountCheck.Valid(paise)
 }
 
-enum class Blocker {
+enum class UssdBlocker {
     /** The shop matches payments by a reference that cannot be typed into the bank menu. */
-    REFERENCE_NOT_SUPPORTED,
-    OVER_USSD_LIMIT,
-
-    /** Other apps accept a scanned code. A typed UPI ID can be typed there directly. */
-    NOT_SCANNED,
-    NO_UPI_APP,
+    HAS_REFERENCE,
+    OVER_LIMIT,
 }
 
-data class ChannelOption(val channel: Channel, val blocker: Blocker?)
-
-object ChannelRules {
-    /** The bank menu reached by dialling this is operated by the user. */
-    const val USSD_CODE = "*99#"
+/** The user-operated bank menu reached by dialling [CODE]. */
+object UssdBanking {
+    const val CODE = "*99#"
 
     /** Limit per payment stated in bank and NPCI FAQs. */
-    const val USSD_LIMIT_PAISE = 5_000_00L
+    const val LIMIT_PAISE = 5_000_00L
 
-    /**
-     * Lists channels with the most suitable first. This only orders choices for a payment that has not started.
-     * Nothing may move a started payment to another channel.
-     *
-     * @param upiAppAvailable null if this build does not offer the channel
-     */
-    fun options(
-        draft: UpiDraft,
-        amountPaise: Long,
-        upiAppAvailable: Boolean?,
-        hasInternet: Boolean,
-    ): List<ChannelOption> {
-        val ussd = ChannelOption(
-            Channel.USSD,
-            when {
-                draft.reference != null -> Blocker.REFERENCE_NOT_SUPPORTED
-                amountPaise > USSD_LIMIT_PAISE -> Blocker.OVER_USSD_LIMIT
-                else -> null
-            },
-        )
-        if (upiAppAvailable == null) return listOf(ussd)
-        val upiApp = ChannelOption(
-            Channel.UPI_APP,
-            when {
-                draft.scannedCode == null -> Blocker.NOT_SCANNED
-                !upiAppAvailable -> Blocker.NO_UPI_APP
-                else -> null
-            },
-        )
-        val preferred = if (hasInternet) listOf(upiApp, ussd) else listOf(ussd, upiApp)
-        return preferred.sortedBy { it.blocker != null }
+    fun blocker(draft: UpiDraft, amountPaise: Long): UssdBlocker? = when {
+        draft.reference != null -> UssdBlocker.HAS_REFERENCE
+        amountPaise > LIMIT_PAISE -> UssdBlocker.OVER_LIMIT
+        else -> null
     }
 }
 

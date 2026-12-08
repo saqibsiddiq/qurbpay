@@ -3,8 +3,13 @@ package qurbpay.payment
 /** What the user says happened. It is a personal note and never changes the [PaymentState]. */
 enum class UserReport { SAYS_PAID, SAYS_NOT_PAID }
 
-/** How the user leaves QurbPay to pay. */
-enum class Channel { USSD, UPI_APP }
+/** How the user left QurbPay to pay. Stored by name, so existing names must not change. */
+enum class Channel {
+    USSD,
+
+    /** Used by test builds of version 0.3.0 only. UPI rules bar this route for most payees. */
+    UPI_APP,
+}
 
 data class PaymentAttempt(
     val id: String,

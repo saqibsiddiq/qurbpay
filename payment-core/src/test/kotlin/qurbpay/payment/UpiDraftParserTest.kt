@@ -16,8 +16,6 @@ class UpiDraftParserTest {
         return (result as DraftResult.Accepted).draft
     }
 
-    private fun UpiDraft.details() = copy(scannedCode = null)
-
     private fun assertRejected(expected: DraftError, uri: String) =
         assertEquals(uri, DraftResult.Rejected(expected), UpiDraftParser.parse(uri))
 
@@ -51,24 +49,17 @@ class UpiDraftParserTest {
         assertEquals(1000L, draft.amountPaise)
         assertNull(draft.minimumPaise)
         assertTrue(draft.hasUncheckedSignature)
-        assertFalse("link must not reach logs", draft.toString().contains("example.invalid"))
-    }
-
-    @Test
-    fun scannedTextIsKeptExactly() {
-        val raw = "UPI://pay?pa=fixture%40sandbox&pn=Test Shop+दुकान&&mode=02&sign=ab+c/d=="
-        assertEquals(raw, accepted(raw).scannedCode?.text)
-        assertNull(UpiDraftParser.fromVpa("fixture@sandbox")?.scannedCode)
+        assertFalse("link must not be retained", draft.toString().contains("example.invalid"))
     }
 
     @Test
     fun emptyAndNullOptionalFieldsAreAbsent() {
         for (value in listOf("", "null", "Null", "%20")) {
             val draft = accepted("$base&pn=$value&am=$value&mam=$value&cu=$value&tr=$value&tn=$value&mc=$value&sign=$value")
-            assertEquals(accepted(base).details(), draft.details())
+            assertEquals(accepted(base), draft)
         }
-        assertEquals(accepted(base).details(), accepted("$base&").details())
-        assertEquals(accepted(base).details(), accepted("$base&mam=0.00").details())
+        assertEquals(accepted(base), accepted("$base&"))
+        assertEquals(accepted(base), accepted("$base&mam=0.00"))
     }
 
     @Test

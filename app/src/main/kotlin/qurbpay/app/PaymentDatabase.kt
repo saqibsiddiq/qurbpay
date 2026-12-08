@@ -1,5 +1,6 @@
 package qurbpay.app
 
+import android.content.Context
 import androidx.room.AutoMigration
 import androidx.room.ColumnInfo
 import androidx.room.Dao
@@ -10,9 +11,13 @@ import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
+import androidx.sqlite.db.SupportSQLiteDatabase
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 import qurbpay.payment.Channel
 import qurbpay.payment.EvidenceSource
 import qurbpay.payment.PaymentState
@@ -36,13 +41,15 @@ data class AttemptRow(
 enum class ChangeReason {
     USER_CONFIRMED,
     OPENING_DIALER,
-    OPENING_UPI_APP,
     DIALER_UNAVAILABLE,
-    UPI_APP_UNAVAILABLE,
     LEFT_WITHOUT_RESULT,
+
+    // Written by test builds of version 0.3.0 only.
+    OPENING_UPI_APP,
+    UPI_APP_UNAVAILABLE,
 }
 
-/** Append-only audit trail of state changes. */
+/** Audit trail of state changes. Rows are only added, until the user deletes the attempt. */
 @Entity(
     tableName = "state_change",
     foreignKeys = [ForeignKey(entity = AttemptRow::class, parentColumns = ["id"], childColumns = ["attemptId"])],
@@ -105,11 +112,7 @@ abstract class PaymentDao {
                 atMillis = attempt.createdAtMillis,
             ),
         )
-        val reason = when (attempt.channel) {
-            Channel.USSD -> ChangeReason.OPENING_DIALER
-            Channel.UPI_APP -> ChangeReason.OPENING_UPI_APP
-        }
-        moveByApp(attempt.id, PaymentState.AWAITING_AUTHORIZATION, reason, attempt.createdAtMillis)
+        moveByApp(attempt.id, PaymentState.AWAITING_AUTHORIZATION, ChangeReason.OPENING_DIALER, attempt.createdAtMillis)
     }
 
     /** The state and its audit record are saved together or not at all. */
@@ -130,13 +133,17 @@ abstract class PaymentDao {
         )
     }
 
+    @Query("DELETE FROM state_change WHERE :id IS NULL OR attemptId = :id")
+    protected abstract suspend fun deleteChanges(id: String?)
+
+    @Query("DELETE FROM attempt WHERE :id IS NULL OR id = :id")
+    protected abstract suspend fun deleteAttempts(id: String?)
+
+    /** Deletes one attempt with its audit trail, or everything if [id] is null. */
     @Transaction
-    open suspend fun launchFailed(id: String, atMillis: Long) {
-        val reason = when (checkNotNull(find(id)) { "attempt not found" }.channel) {
-            Channel.USSD -> ChangeReason.DIALER_UNAVAILABLE
-            Channel.UPI_APP -> ChangeReason.UPI_APP_UNAVAILABLE
-        }
-        moveByApp(id, PaymentState.FAILED, reason, atMillis)
+    open suspend fun delete(id: String?) {
+        deleteChanges(id)
+        deleteAttempts(id)
     }
 
     @Transaction
@@ -156,4 +163,21 @@ abstract class PaymentDao {
 )
 abstract class PaymentDatabase : RoomDatabase() {
     abstract fun payments(): PaymentDao
+
+    /** Also clears deleted rows from the write-ahead log, where SQLite would keep them for a while. */
+    suspend fun erase(id: String?): Unit = withContext(Dispatchers.IO) {
+        payments().delete(id)
+        openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
+    }
+
+    companion object {
+        fun open(context: Context, name: String): PaymentDatabase =
+            Room.databaseBuilder(context, PaymentDatabase::class.java, name).addCallback(OverwriteDeletedRows).build()
+    }
+
+    private object OverwriteDeletedRows : Callback() {
+        override fun onOpen(db: SupportSQLiteDatabase) {
+            db.query("PRAGMA secure_delete = ON").use { it.moveToFirst() }
+        }
+    }
 }

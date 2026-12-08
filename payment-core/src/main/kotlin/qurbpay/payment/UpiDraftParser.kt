@@ -5,13 +5,6 @@ import java.net.URISyntaxException
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 
-/** The exact text of a scanned code. Hidden from logs because it may hold a link or order details. */
-class ScannedCode internal constructor(val text: String) {
-    override fun equals(other: Any?) = other is ScannedCode && other.text == text
-    override fun hashCode() = text.hashCode()
-    override fun toString() = "ScannedCode"
-}
-
 /** Parsed details are unverified and suitable only for local review. */
 @ConsistentCopyVisibility
 data class UpiDraft internal constructor(
@@ -25,8 +18,6 @@ data class UpiDraft internal constructor(
     val merchantCategory: String?,
     /** The QR carries a signature. It has not been checked and says nothing about authenticity. */
     val hasUncheckedSignature: Boolean,
-    /** Null if the UPI ID was typed. */
-    val scannedCode: ScannedCode?,
 )
 
 enum class DraftError {
@@ -48,7 +39,7 @@ sealed interface DraftResult {
  * Reads `upi://pay` links as described by the NPCI linking specification 1.6 (draft).
  *
  * Fields this app does not use are checked for form and then dropped, because issuers add their own.
- * A link in the `url` field is never opened. It is kept only inside [ScannedCode], for another UPI app to read.
+ * A link in the `url` field is never kept or opened.
  */
 object UpiDraftParser {
     private const val MAX_URI_LENGTH = 4096
@@ -132,7 +123,6 @@ object UpiDraftParser {
                 note = fields["tn"],
                 merchantCategory = fields["mc"],
                 hasUncheckedSignature = "sign" in fields,
-                scannedCode = ScannedCode(raw),
             ),
         )
     }
@@ -148,7 +138,6 @@ object UpiDraftParser {
             note = null,
             merchantCategory = null,
             hasUncheckedSignature = false,
-            scannedCode = null,
         )
     }
 

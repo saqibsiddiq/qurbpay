@@ -10,15 +10,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import qurbpay.payment.AmountCheck
-import qurbpay.payment.Channel
-import qurbpay.payment.ChannelOption
-import qurbpay.payment.ChannelRules
 import qurbpay.payment.DraftError
 import qurbpay.payment.DraftResult
 import qurbpay.payment.PaymentAttempt
 import qurbpay.payment.UpiDraft
 import qurbpay.payment.UpiDraftParser
 import qurbpay.payment.UserReport
+import qurbpay.payment.UssdBanking
+import qurbpay.payment.UssdBlocker
 import qurbpay.payment.checkAmount
 
 sealed interface Screen {
@@ -30,8 +29,7 @@ sealed interface Screen {
         val draft: UpiDraft,
         val amountText: String,
         val amountPaise: Long,
-        val options: List<ChannelOption>,
-        val upiApps: List<UpiApp>,
+        val blocker: UssdBlocker?,
         val hasInternet: Boolean,
         /** An earlier attempt at the same payment whose outcome nobody has settled. */
         val earlier: PaymentAttempt?,
@@ -40,7 +38,7 @@ sealed interface Screen {
     data class Attempt(val id: String, val fromHistory: Boolean) : Screen
 }
 
-/** Drives the payment flow. Drafts, including the scanned text, live in memory only. */
+/** Drives the payment flow. Drafts live in memory only and raw QR text is never kept. */
 class PaymentViewModel(private val store: PaymentStore, private val handoff: Handoff) : ViewModel() {
     var screen: Screen by mutableStateOf(Screen.Scan)
         private set
@@ -94,30 +92,22 @@ class PaymentViewModel(private val store: PaymentStore, private val handoff: Han
         viewModelScope.launch {
             val earlier = store.findUnresolved(review.draft.payeeVpa, amount.paise)
             if (screen != review) return@launch
-            val upiApps = handoff.upiApps()
-            val hasInternet = handoff.hasInternet()
-            val options = ChannelRules.options(review.draft, amount.paise, upiApps?.isNotEmpty(), hasInternet)
+            val blocker = UssdBanking.blocker(review.draft, amount.paise)
             screen = Screen.Confirm(
-                review.draft, amountText, amount.paise, options, upiApps.orEmpty(), hasInternet, earlier,
+                review.draft, amountText, amount.paise, blocker, handoff.hasInternet(), earlier,
             )
         }
     }
 
-    fun payByUssd() = leave(Channel.USSD) { handoff.openDialer() }
-
-    fun payWithUpiApp(app: UpiApp) = leave(Channel.UPI_APP) { confirm ->
-        confirm.draft.scannedCode?.let { handoff.openUpiApp(app, it) } ?: false
-    }
-
     /** Records the attempt first, so that a crash or a closed app cannot lose a payment that may have happened. */
-    private fun leave(channel: Channel, open: (Screen.Confirm) -> Boolean) {
+    fun openDialer() {
         val confirm = screen as? Screen.Confirm ?: return
-        if (isLeaving || confirm.options.none { it.channel == channel && it.blocker == null }) return
+        if (isLeaving || confirm.blocker != null) return
         isLeaving = true
         viewModelScope.launch {
             try {
-                val id = store.begin(channel, confirm.draft.payeeVpa, confirm.draft.payeeName, confirm.amountPaise)
-                if (!open(confirm)) store.launchFailed(id)
+                val id = store.begin(confirm.draft.payeeVpa, confirm.draft.payeeName, confirm.amountPaise)
+                if (!handoff.openDialer()) store.launchFailed(id)
                 screen = Screen.Attempt(id, fromHistory = false)
             } finally {
                 isLeaving = false
@@ -135,5 +125,16 @@ class PaymentViewModel(private val store: PaymentStore, private val handoff: Han
 
     fun report(id: String, report: UserReport) {
         viewModelScope.launch { store.report(id, report) }
+    }
+
+    fun delete(id: String) {
+        viewModelScope.launch {
+            store.delete(id)
+            back()
+        }
+    }
+
+    fun deleteAll() {
+        viewModelScope.launch { store.deleteAll() }
     }
 }

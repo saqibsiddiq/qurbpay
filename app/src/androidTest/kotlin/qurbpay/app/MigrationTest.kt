@@ -1,7 +1,6 @@
 package qurbpay.app
 
 import android.content.Context
-import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.first
@@ -36,7 +35,7 @@ class MigrationTest {
             old.execSQL("INSERT INTO state_change VALUES (1, 'a', NULL, 'CREATED', 'APP', 'USER_CONFIRMED', 5)")
             old.version = 1
         }
-        val database = Room.databaseBuilder(context, PaymentDatabase::class.java, name).build()
+        val database = PaymentDatabase.open(context, name)
         try {
             assertEquals(
                 listOf(
@@ -44,7 +43,7 @@ class MigrationTest {
                         "a", Channel.USSD, "fixture@sandbox", null, 1050, PaymentState.UNKNOWN, 5, UserReport.SAYS_PAID,
                     ),
                 ),
-                RoomPaymentStore(database.payments()).attempts.first(),
+                RoomPaymentStore(database).attempts.first(),
             )
             assertEquals(ChangeReason.USER_CONFIRMED, database.payments().changes("a").single().reason)
         } finally {

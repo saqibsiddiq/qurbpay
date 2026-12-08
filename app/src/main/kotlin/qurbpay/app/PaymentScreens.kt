@@ -32,16 +32,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import qurbpay.payment.AmountCheck
 import qurbpay.payment.AmountError
-import qurbpay.payment.Blocker
-import qurbpay.payment.Channel
-import qurbpay.payment.ChannelRules
 import qurbpay.payment.UpiDraft
 import qurbpay.payment.UpiDraftParser
+import qurbpay.payment.UssdBanking
+import qurbpay.payment.UssdBlocker
 import qurbpay.payment.checkAmount
 import qurbpay.payment.formatRupees
 
@@ -111,45 +109,35 @@ fun ReviewScreen(screen: Screen.Review, onAmountEntered: (String) -> Unit, onSca
 }
 
 @Composable
-fun ConfirmScreen(screen: Screen.Confirm, onUpiApp: (UpiApp) -> Unit, onUssd: () -> Unit, onBack: () -> Unit) {
-    val draft = screen.draft
-    var checkedBank by rememberSaveable(screen) { mutableStateOf(false) }
-    val mayPay = screen.earlier == null || checkedBank
+fun ConfirmScreen(screen: Screen.Confirm, onOpenDialer: () -> Unit, onBack: () -> Unit) {
     ScrollingPage(R.string.confirm_title) {
         Detail(R.string.label_amount, formatRupees(screen.amountPaise), style = MaterialTheme.typography.headlineLarge)
-        CopyableVpa(draft.payeeVpa)
-        draft.payeeName?.let { Detail(R.string.label_name, it) }
-        if (screen.earlier != null && screen.options.any { it.blocker == null }) {
-            Notice(stringResource(R.string.earlier_unresolved, formatTime(screen.earlier.createdAtMillis)))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .toggleable(checkedBank, role = Role.Checkbox, onValueChange = { checkedBank = it })
-                    .padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Checkbox(checkedBank, onCheckedChange = null)
-                Text(stringResource(R.string.checked_bank), Modifier.padding(start = 12.dp))
-            }
-        }
-        for (option in screen.options) {
-            HorizontalDivider()
-            Text(
-                stringResource(option.channel.title()),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() },
-            )
-            val blocker = option.blocker
-            when {
-                blocker != null ->
-                    Text(stringResource(blocker.message(), formatRupees(ChannelRules.USSD_LIMIT_PAISE)))
-                option.channel == Channel.UPI_APP -> UpiAppOption(screen, mayPay, onUpiApp)
-                else -> UssdOption(mayPay, onUssd)
-            }
-        }
+        CopyableVpa(screen.draft.payeeVpa)
+        screen.draft.payeeName?.let { Detail(R.string.label_name, it) }
+        // Put the way that should work right now first.
+        if (screen.hasInternet) OnlineAdvice()
+        UssdOption(screen, onOpenDialer)
+        if (!screen.hasInternet) OnlineAdvice()
         HorizontalDivider()
         OutlinedButton(onBack, Modifier.fillMaxWidth()) { Text(stringResource(R.string.back)) }
     }
+}
+
+/** QurbPay does not pass codes to UPI apps, because UPI rules bar such payments to individuals and most shops. */
+@Composable
+private fun OnlineAdvice() {
+    OptionTitle(R.string.online_title)
+    Text(stringResource(R.string.online_advice))
+}
+
+@Composable
+private fun OptionTitle(@StringRes title: Int) {
+    HorizontalDivider()
+    Text(
+        stringResource(title),
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.semantics { heading() },
+    )
 }
 
 @Composable
@@ -171,23 +159,14 @@ private fun CopyableVpa(vpa: String) {
 }
 
 @Composable
-private fun UpiAppOption(screen: Screen.Confirm, enabled: Boolean, onUpiApp: (UpiApp) -> Unit) {
-    if (!screen.hasInternet) Notice(stringResource(R.string.hint_no_internet))
-    if (screen.draft.amountPaise == null) {
-        // Adding the amount to the code would invalidate a shop's signature.
-        Text(stringResource(R.string.upi_app_enter_amount, formatRupees(screen.amountPaise)))
+private fun UssdOption(screen: Screen.Confirm, onOpenDialer: () -> Unit) {
+    OptionTitle(R.string.ussd_title)
+    if (screen.blocker != null) {
+        Text(stringResource(screen.blocker.message(), formatRupees(UssdBanking.LIMIT_PAISE)))
+        return
     }
-    Text(stringResource(R.string.upi_app_check))
-    for (app in screen.upiApps) {
-        Button({ onUpiApp(app) }, Modifier.fillMaxWidth(), enabled = enabled) {
-            Text(stringResource(R.string.open_upi_app, app.label), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
-@Composable
-private fun UssdOption(enabled: Boolean, onUssd: () -> Unit) {
     val context = LocalContext.current
+    var checkedBank by rememberSaveable(screen) { mutableStateOf(false) }
     var hint by remember { mutableStateOf(context.cellularHint()) }
     LifecycleResumeEffect(Unit) {
         hint = context.cellularHint()
@@ -196,7 +175,22 @@ private fun UssdOption(enabled: Boolean, onUssd: () -> Unit) {
     Text(stringResource(R.string.ussd_steps))
     Text(stringResource(R.string.ussd_caveat), style = MaterialTheme.typography.bodyMedium)
     hint?.let { Notice(stringResource(it.message)) }
-    Button(onUssd, Modifier.fillMaxWidth(), enabled = enabled) { Text(stringResource(R.string.open_dialer)) }
+    if (screen.earlier != null) {
+        Notice(stringResource(R.string.earlier_unresolved, formatTime(screen.earlier.createdAtMillis)))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(checkedBank, role = Role.Checkbox, onValueChange = { checkedBank = it })
+                .padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(checkedBank, onCheckedChange = null)
+            Text(stringResource(R.string.checked_bank), Modifier.padding(start = 12.dp))
+        }
+    }
+    Button(onOpenDialer, Modifier.fillMaxWidth(), enabled = screen.earlier == null || checkedBank) {
+        Text(stringResource(R.string.open_dialer))
+    }
 }
 
 @Composable
@@ -232,15 +226,7 @@ private fun AmountError.message(): Int = when (this) {
 }
 
 @StringRes
-private fun Channel.title(): Int = when (this) {
-    Channel.UPI_APP -> R.string.channel_upi_app
-    Channel.USSD -> R.string.channel_ussd
-}
-
-@StringRes
-private fun Blocker.message(): Int = when (this) {
-    Blocker.REFERENCE_NOT_SUPPORTED -> R.string.ussd_has_reference
-    Blocker.OVER_USSD_LIMIT -> R.string.ussd_over_limit
-    Blocker.NOT_SCANNED -> R.string.upi_app_not_scanned
-    Blocker.NO_UPI_APP -> R.string.upi_app_none
+private fun UssdBlocker.message(): Int = when (this) {
+    UssdBlocker.HAS_REFERENCE -> R.string.ussd_has_reference
+    UssdBlocker.OVER_LIMIT -> R.string.ussd_over_limit
 }

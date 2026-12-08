@@ -1,7 +1,6 @@
 package qurbpay.app
 
 import android.content.Context
-import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.first
@@ -10,10 +9,10 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import qurbpay.payment.Channel
 import qurbpay.payment.EvidenceSource
 import qurbpay.payment.PaymentState
 import qurbpay.payment.UserReport
@@ -28,8 +27,8 @@ class RoomPaymentStoreTest {
     private lateinit var store: RoomPaymentStore
 
     private fun open() {
-        database = Room.databaseBuilder(context, PaymentDatabase::class.java, fileName).build()
-        store = RoomPaymentStore(database.payments()) { time++ }
+        database = PaymentDatabase.open(context, fileName)
+        store = RoomPaymentStore(database) { time++ }
     }
 
     @Before
@@ -46,7 +45,7 @@ class RoomPaymentStoreTest {
 
     @Test
     fun openAttemptSurvivesRestartAndBecomesUnknownOnce() = runBlocking {
-        val id = store.begin(Channel.USSD, "fixture@sandbox", "Test Shop", 1234)
+        val id = store.begin("fixture@sandbox", "Test Shop", 1234)
         database.close()
         open()
 
@@ -71,7 +70,7 @@ class RoomPaymentStoreTest {
 
     @Test
     fun forbiddenChangeLeavesStateAndAuditTrailUntouched() = runBlocking {
-        val id = store.begin(Channel.USSD, "fixture@sandbox", null, 100)
+        val id = store.begin("fixture@sandbox", null, 100)
         val dao = database.payments()
         assertThrows(IllegalStateException::class.java) {
             runBlocking { dao.moveByApp(id, PaymentState.SUCCESS, ChangeReason.LEFT_WITHOUT_RESULT, 1) }
@@ -82,7 +81,7 @@ class RoomPaymentStoreTest {
 
     @Test
     fun unresolvedPaymentIsFoundUntilReported() = runBlocking {
-        val id = store.begin(Channel.USSD, "fixture@sandbox", null, 100)
+        val id = store.begin("fixture@sandbox", null, 100)
         store.settleInterrupted()
         assertEquals(id, store.findUnresolved("FIXTURE@Sandbox", 100)?.id)
         assertNull(store.findUnresolved("fixture@sandbox", 101))
@@ -94,27 +93,38 @@ class RoomPaymentStoreTest {
 
     @Test
     fun failedLaunchIsFinal() = runBlocking {
-        val id = store.begin(Channel.USSD, "fixture@sandbox", null, 100)
+        val id = store.begin("fixture@sandbox", null, 100)
         store.launchFailed(id)
         assertNull(store.settleInterrupted())
         assertEquals(PaymentState.FAILED, store.attempts.first().single().state)
     }
 
     @Test
-    fun channelIsRecorded() = runBlocking {
-        val id = store.begin(Channel.UPI_APP, "fixture@sandbox", null, 100)
-        store.launchFailed(id)
-        assertEquals(Channel.UPI_APP, store.attempts.first().single().channel)
-        assertEquals(
-            listOf(ChangeReason.USER_CONFIRMED, ChangeReason.OPENING_UPI_APP, ChangeReason.UPI_APP_UNAVAILABLE),
-            database.payments().changes(id).map { it.reason },
-        )
+    fun deletedPaymentsLeaveNoTraceInTheFiles() = runBlocking {
+        fun traces(text: String) = context.getDatabasePath(fileName).parentFile!!
+            .listFiles { file -> file.name.startsWith(fileName) }!!
+            .count { String(it.readBytes(), Charsets.ISO_8859_1).contains(text) }
+
+        val gone = store.begin("secretpayee@sandbox", "Secret Name", 100)
+        val kept = store.begin("keptpayee@sandbox", null, 100)
+        store.settleInterrupted()
+        assertTrue(traces("secretpayee") > 0)
+
+        store.delete(gone)
+        assertEquals(listOf(kept), store.attempts.first().map { it.id })
+        assertTrue(database.payments().changes(gone).isEmpty())
+        assertEquals(3, database.payments().changes(kept).size)
+        assertEquals(0, traces("secretpayee") + traces("Secret Name") + traces(gone))
+
+        store.deleteAll()
+        assertTrue(store.attempts.first().isEmpty())
+        assertEquals(0, traces("keptpayee") + traces(kept))
     }
 
     @Test
     fun historyIsNewestFirst() = runBlocking {
-        val first = store.begin(Channel.USSD, "a@sandbox", null, 100)
-        val second = store.begin(Channel.USSD, "b@sandbox", null, 100)
+        val first = store.begin("a@sandbox", null, 100)
+        val second = store.begin("b@sandbox", null, 100)
         assertEquals(listOf(second, first), store.attempts.first().map { it.id })
         assertEquals(second, store.settleInterrupted())
     }

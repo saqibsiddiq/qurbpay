@@ -1,7 +1,6 @@
 package qurbpay.app
 
 import kotlinx.coroutines.flow.Flow
-import qurbpay.payment.Channel
 import qurbpay.payment.PaymentAttempt
 import qurbpay.payment.UserReport
 
@@ -11,7 +10,7 @@ interface PaymentStore {
     val attempts: Flow<List<PaymentAttempt>>
 
     /** Records that a payment screen is about to open. Call this before opening it. */
-    suspend fun begin(channel: Channel, payeeVpa: String, payeeName: String?, amountPaise: Long): String
+    suspend fun begin(payeeVpa: String, payeeName: String?, amountPaise: Long): String
 
     /** The payment screen provably never opened. */
     suspend fun launchFailed(id: String)
@@ -25,4 +24,10 @@ interface PaymentStore {
     suspend fun findUnresolved(payeeVpa: String, amountPaise: Long): PaymentAttempt?
 
     suspend fun report(id: String, report: UserReport)
+
+    /** Erases one attempt and its audit trail. */
+    suspend fun delete(id: String)
+
+    /** Erases the whole history. */
+    suspend fun deleteAll()
 }
