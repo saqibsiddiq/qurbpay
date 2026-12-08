@@ -58,7 +58,11 @@ Observed 2026-12-08.
 | APK permissions | Unchanged: `CAMERA` and AndroidX's app-private receiver permission. |
 | Known advisories | OSV found none in 136 release libraries. |
 | S23 launch | Starts without a crash. |
-| New screens and phone app handoff on the S23 | **Not yet tested.** An ADB-driven walkthrough was abandoned because the phone was in use. |
+| Handoff and return on the S23 | Passed, from the app's own database after the user's test. Two attempts with fixture addresses were saved before the handoff, and both became UNKNOWN on return. |
+| App closed during a payment on the S23 | Passed. Android logged the app's removal from recent apps 3 seconds after an attempt started. The attempt survived and became UNKNOWN when the app was reopened. |
+| User note on the S23 | Passed. An attempt marked as paid kept the state UNKNOWN. |
+| Crashes during the user's test | None in the Android crash log. |
+| Number shown in the phone app, duplicate warning, reference message, masking and themes on the S23 | The user reported testing as done without giving individual results. These leave no record in the app, so they are **not confirmed**. |
 | `*99#` menu on Airtel | **Not yet tested.** |
 
 ### Payment flow check to run
