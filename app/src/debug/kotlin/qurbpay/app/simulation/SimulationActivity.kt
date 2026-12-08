@@ -20,6 +20,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -52,8 +54,25 @@ class SimulationViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch { client.pay(payee, amountPaise) }
     }
 
-    fun askStatus(txn: String) {
-        viewModelScope.launch { client.askStatus(txn) }
+    /** When each payment was last asked about, in Unix seconds. */
+    private val lastAsked = mutableStateMapOf<String, Long>()
+
+    var now by mutableLongStateOf(System.currentTimeMillis() / 1000)
+        private set
+
+    fun tick() {
+        now = System.currentTimeMillis() / 1000
+    }
+
+    /** Each question may cost two texts, so leave time for an answer before asking again. */
+    fun mayAsk(payment: SimPaymentRow): Boolean =
+        now - maxOf(payment.issuedAt, lastAsked[payment.txn] ?: 0) >= SECONDS_BETWEEN_QUESTIONS
+
+    fun askStatus(payment: SimPaymentRow) {
+        tick()
+        if (!mayAsk(payment)) return
+        lastAsked[payment.txn] = now
+        viewModelScope.launch { client.askStatus(payment.txn) }
     }
 
     override fun onCleared() = client.close()
@@ -70,6 +89,7 @@ class SimulationActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
                     viewModel.client.receive()
+                    viewModel.tick()
                     delay(700.milliseconds)
                 }
             }
@@ -95,7 +115,7 @@ private fun SimulationScreen(viewModel: SimulationViewModel) {
         }
         for (payment in payments) {
             HorizontalDivider()
-            PaymentItem(payment, onAsk = { viewModel.askStatus(payment.txn) })
+            PaymentItem(payment, viewModel.mayAsk(payment), onAsk = { viewModel.askStatus(payment) })
         }
     }
 }
@@ -141,14 +161,16 @@ private fun PaymentForm(onPay: (String, Long) -> Unit) {
 }
 
 @Composable
-private fun PaymentItem(payment: SimPaymentRow, onAsk: () -> Unit) {
+private fun PaymentItem(payment: SimPaymentRow, mayAsk: Boolean, onAsk: () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         Text(stringResource(payment.state.label()), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.sim_payment_line, formatRupees(payment.amountPaise), payment.payee))
         Text(formatTime(payment.issuedAt * 1000), style = MaterialTheme.typography.bodySmall)
         if (payment.contradicted) Notice(stringResource(R.string.sim_contradiction))
         if (payment.state == PaymentState.UNKNOWN || payment.state == PaymentState.SUCCESS) {
-            TextButton(onAsk) { Text(stringResource(R.string.sim_ask)) }
+            TextButton(onAsk, enabled = mayAsk) {
+                Text(stringResource(if (mayAsk) R.string.sim_ask else R.string.sim_ask_later))
+            }
         }
     }
 }
@@ -163,3 +185,5 @@ private fun PaymentState.label(): Int = when (this) {
 
 /** The message format stores the amount in 32 bits. The pretend bank's own limit is far lower. */
 private const val MAX_AMOUNT_PAISE = 0xFFFF_FFFFL
+
+private const val SECONDS_BETWEEN_QUESTIONS = 120

@@ -33,11 +33,11 @@ With `-sms` the phone texts its own number, so each message crosses the operator
 
 1. Connect the phone by USB, because wireless ADB stops when Wi-Fi is off. Start the bank.
 2. Turn off Wi-Fi and mobile data. This also stops the messaging app from using RCS chat instead of SMS.
-3. Run `go run ./relay -sms` and type the phone's own number. It is not logged or stored.
+3. Run `go run ./relay -sms` and type the phone's own number. It stays hidden and is not logged or stored.
 4. Send a fake payment in QurbPay Simulation. The messaging app opens with the encrypted text filled in. Tap Send.
 5. When the text arrives, the bank's reply opens the same way. Tap Send again, wait for it to arrive, then return to QurbPay Simulation.
 
-Nothing is sent without a tap. The relay asks the phone only for inbox texts that start with `QPSIM1:`, and the phone does the filtering. Both directions come from the same number, so the relay offers each text to the bank first and then to the app. The encryption ensures that each accepts only messages meant for it. A text not seen within 3 minutes is treated as lost, and it still counts if it arrives later.
+Nothing is sent without a tap. The relay asks the phone only for texts that start with `QPSIM1:`, and the phone does the filtering. It looks in the inbox for arrivals and among sent texts to report progress. If it prints "NOT SENT AS SMS YET" after you tapped Send, the messaging app used RCS chat. Both directions come from the same number, so the relay offers each text to the bank first and then to the app. The encryption ensures that each accepts only messages meant for it. A text not seen within 3 minutes is treated as lost, and it still counts if it arrives later.
 
 ### Automated test
 

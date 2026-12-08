@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"log"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -11,6 +13,8 @@ import (
 type fakePhone struct {
 	outbox, composed, delivered []string
 	inbox                       []received
+	state                       outgoingState
+	lookups                     []string
 }
 
 func (f *fakePhone) collect(context.Context) ([]string, error) {
@@ -31,6 +35,11 @@ func (f *fakePhone) receivedAfter(_ context.Context, id int64) (rows []received,
 		}
 	}
 	return rows, nil
+}
+
+func (f *fakePhone) outgoing(_ context.Context, text string) (outgoingState, error) {
+	f.lookups = append(f.lookups, text)
+	return f.state, nil
 }
 
 func (f *fakePhone) put(_ context.Context, _ string, content []byte) error {
@@ -103,6 +112,44 @@ func TestUnsentMessageDoesNotBlockTheNext(t *testing.T) {
 	step()
 	step()
 	expect(t, "late text still counts", f.composed, "request1", "request2", "reply1")
+}
+
+func TestUserIsToldWhenNothingWasSentAsSMS(t *testing.T) {
+	var out strings.Builder
+	log.SetOutput(&out)
+	defer log.SetOutput(os.Stderr)
+	f := &fakePhone{outbox: []string{"request1"}}
+	_, clock, step := newTestRelay(t, f)
+	step()
+	step()
+	if strings.Contains(out.String(), "NOT SENT") {
+		t.Fatal("hint came before the user could react")
+	}
+	*clock = clock.Add(hintAfter + time.Second)
+	step()
+	step()
+	if strings.Count(out.String(), "NOT SENT AS SMS") != 1 {
+		t.Fatalf("want one hint, got: %s", out.String())
+	}
+	f.state = sent
+	step()
+	if !strings.Contains(out.String(), "sent as SMS, waiting") {
+		t.Fatalf("progress not reported: %s", out.String())
+	}
+}
+
+func TestParseOutgoing(t *testing.T) {
+	for out, want := range map[string]outgoingState{
+		"No result found.\n":             notInSMS,
+		"Row: 0 type=3\n":                notInSMS,
+		"Row: 0 type=6\r\n":              sending,
+		"Row: 0 type=5\n":                sendFailed,
+		"Row: 0 type=5\nRow: 1 type=2\n": sent,
+	} {
+		if got := parseOutgoing(out); got != want {
+			t.Errorf("%q: got %d, want %d", out, got, want)
+		}
+	}
 }
 
 func TestParseRows(t *testing.T) {

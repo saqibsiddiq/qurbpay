@@ -8,6 +8,7 @@
     <string name="sim_payee_invalid">Use a made-up address ending in @sandbox</string>
     <string name="sim_send">Send fake payment</string>
     <string name="sim_ask">Ask pretend bank</string>
+    <string name="sim_ask_later">You can ask again 2 minutes after the last message</string>
     <string name="sim_waiting">Waiting for the pretend bank</string>
     <string name="sim_success">Simulation successful</string>
     <string name="sim_failed">Simulation failed</string>

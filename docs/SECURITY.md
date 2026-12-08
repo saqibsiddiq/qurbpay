@@ -34,4 +34,4 @@ Store minimal local history in private app storage. Disable or explicitly exclud
 - A reply is used only if it authenticates, answers a message this phone sent, and matches the transaction and amount. Contradictions are flagged and never applied.
 - Enrolling again erases earlier fake payments. A new identity would be told that the bank never saw them, which would look like proof of failure.
 - ADB can read a debug build's private storage, including its history. Use debug builds for testing only.
-- The optional real SMS mode uses ADB's own access to the SMS inbox, limited to texts with the simulation's prefix. The app gets no SMS permission. Sent texts stay in the messaging app until the user deletes them, and contain only encrypted fake payments.
+- The optional real SMS mode uses ADB's own access to stored SMS, limited to texts with the simulation's prefix. The app gets no SMS permission. Sent texts stay in the messaging app until the user deletes them, and contain only encrypted fake payments.

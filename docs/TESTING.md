@@ -148,6 +148,7 @@ Use fixture codes and do not enter a UPI PIN.
 | Check | Observation |
 | --- | --- |
 | Relay tests | Passed on 2026-12-08 with a fake phone: both directions cross the network, one message at a time, late and unsent messages, inbox parsing, and refusal of unexpected text in shell commands. |
+| First attempt on 2026-12-08 | No SMS left the phone. With Wi-Fi on, the relay opened Google Messages, but the phone's SMS storage held no simulation text, sent or received. The cause is not confirmed: either Send was not tapped or the message went as RCS chat. The relay gave no explanation and 17 messages queued up from repeated questions. The relay now reports whether each text was sent as SMS, and the app allows one question every 2 minutes. |
 | Real SMS through Airtel | **Not yet tested.** Record for each text: arrived or lost, unchanged or altered, time in the network, and whether it was charged. The relay prints the first three. |
 
 ## Expected results and coverage to implement

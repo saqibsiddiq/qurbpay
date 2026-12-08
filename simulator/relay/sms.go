@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"os"
+	"os/exec"
 	"regexp"
 	"strconv"
 	"strings"
@@ -25,12 +27,26 @@ type received struct {
 	text    string
 }
 
+type outgoingState int
+
+const (
+	notInSMS outgoingState = iota // Not sent yet, or sent as RCS chat, which is stored elsewhere.
+	sending
+	sent
+	sendFailed
+)
+
 type smsPhone interface {
 	collect(ctx context.Context) ([]string, error)
 	compose(ctx context.Context, number, text string) error
 	receivedAfter(ctx context.Context, id int64) ([]received, error)
+	// outgoing reports what the phone's SMS storage says about a text it was asked to send.
+	outgoing(ctx context.Context, text string) (outgoingState, error)
 	put(ctx context.Context, name string, content []byte) error
 }
+
+// hintAfter leaves the user time to read the message and tap Send.
+const hintAfter = 25 * time.Second
 
 var (
 	phoneNumber = regexp.MustCompile(`^\+?[0-9]{10,13}$`)
@@ -60,6 +76,35 @@ func (p phone) receivedAfter(ctx context.Context, id int64) ([]received, error) 
 		return nil, err
 	}
 	return parseRows(string(out))
+}
+
+func (p phone) outgoing(ctx context.Context, text string) (outgoingState, error) {
+	if !safeText.MatchString(text) {
+		return notInSMS, errors.New("refusing to look up an unexpected message")
+	}
+	out, err := p.adb(ctx, nil, fmt.Sprintf(
+		`content query --uri content://sms --projection type --where "body = '%s' AND type <> 1"`, text))
+	if err != nil {
+		return notInSMS, err
+	}
+	return parseOutgoing(string(out)), nil
+}
+
+// parseOutgoing reads Android's message types: 2 sent, 4 outbox, 5 failed, 6 queued. A draft (3) is not sent.
+func parseOutgoing(out string) outgoingState {
+	state := notInSMS
+	for line := range strings.Lines(out) {
+		_, kind, _ := strings.Cut(strings.TrimSpace(line), " type=")
+		switch kind {
+		case "2":
+			return sent
+		case "4", "6":
+			state = sending
+		case "5":
+			state = sendFailed
+		}
+	}
+	return state
 }
 
 func parseRows(out string) ([]received, error) {
@@ -99,6 +144,8 @@ type smsRelay struct {
 	queue   []string
 	waiting string // The text on offer or in transit.
 	since   time.Time
+	state   outgoingState
+	hinted  bool
 }
 
 // start skips simulation texts left from earlier sessions.
@@ -133,6 +180,11 @@ func (r *smsRelay) step(ctx context.Context) error {
 			return err
 		}
 	}
+	if r.waiting != "" {
+		if err := r.reportProgress(ctx); err != nil {
+			return err
+		}
+	}
 	if r.waiting != "" && r.now().Sub(r.since) > r.patience {
 		log.Printf("SMS not seen for %v, treating it as lost", r.patience)
 		r.waiting = ""
@@ -143,8 +195,33 @@ func (r *smsRelay) step(ctx context.Context) error {
 		if err := r.phone.compose(ctx, r.number, next); err != nil {
 			return err
 		}
-		r.waiting, r.since = next, r.now()
+		r.waiting, r.since, r.state, r.hinted = next, r.now(), notInSMS, false
 		log.Printf("message shown on the phone, tap Send there (%d more waiting)", len(r.queue))
+	}
+	return nil
+}
+
+// reportProgress tells the user what is holding up the current text.
+func (r *smsRelay) reportProgress(ctx context.Context) error {
+	state, err := r.phone.outgoing(ctx, r.waiting)
+	if err != nil {
+		return err
+	}
+	if state != r.state {
+		r.state = state
+		switch state {
+		case sending:
+			log.Print("the phone is sending it")
+		case sent:
+			log.Print("sent as SMS, waiting for it to come back")
+		case sendFailed:
+			log.Print("the phone could not send it, check signal and balance")
+		}
+	}
+	if state == notInSMS && !r.hinted && r.now().Sub(r.since) > hintAfter {
+		r.hinted = true
+		log.Print("NOT SENT AS SMS YET. If you have not tapped Send, do it now. " +
+			"If you have, Messages used RCS chat: turn off Wi-Fi and mobile data, or turn off RCS chats in Messages settings")
 	}
 	return nil
 }
@@ -163,12 +240,25 @@ func (r *smsRelay) passOn(ctx context.Context, text string) error {
 	return r.phone.put(ctx, "inbox/"+newName(), []byte(text))
 }
 
+// hideTyping turns off terminal echo and returns a function that restores it. It does nothing outside a terminal.
+func hideTyping() func() {
+	stty := func(mode string) error {
+		cmd := exec.Command("stty", mode)
+		cmd.Stdin = os.Stdin
+		return cmd.Run()
+	}
+	if stty("-echo") != nil {
+		return func() {}
+	}
+	return func() { stty("echo"); fmt.Println() }
+}
+
 // askNumber keeps the phone number out of the shell history and the log.
 func askNumber(in io.Reader) (string, error) {
 	fmt.Println(`Real SMS mode, with fake money.
 Each payment needs about 2 texts from this phone to itself, which your operator may charge for.
 The relay reads only texts that start with QPSIM1: and you tap Send for each one.
-Type this phone's own number, or press Ctrl+C to stop:`)
+Type this phone's own number and press Enter. It stays hidden while you type:`)
 	line, err := bufio.NewReader(in).ReadString('\n')
 	if err != nil {
 		return "", err

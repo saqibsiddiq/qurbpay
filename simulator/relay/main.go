@@ -88,9 +88,9 @@ func (p phone) adb(ctx context.Context, stdin []byte, command string) ([]byte, e
 	return out, nil
 }
 
-// collect removes and returns waiting messages. Like an SMS, a message is lost if the relay stops right after this.
+// collect removes and returns waiting messages, oldest first. Like an SMS, a message is lost if the relay stops right after this.
 func (p phone) collect(ctx context.Context) ([]string, error) {
-	list, err := p.run(ctx, nil, fmt.Sprintf("mkdir -p files/%s/outbox files/%s/inbox && ls files/%s/outbox", p.dir, p.dir, p.dir))
+	list, err := p.run(ctx, nil, fmt.Sprintf("mkdir -p files/%s/outbox files/%s/inbox && ls -tr files/%s/outbox", p.dir, p.dir, p.dir))
 	if err != nil {
 		return nil, err
 	}
@@ -183,7 +183,21 @@ func run(ctx context.Context) error {
 	b := bankClient{*url, strings.TrimSpace(string(token))}
 	var number string
 	if *sms {
-		if number, err = askNumber(os.Stdin); err != nil {
+		restore := hideTyping()
+		answered := make(chan struct{})
+		go func() {
+			number, err = askNumber(os.Stdin)
+			close(answered)
+		}()
+		// Ctrl+C must also restore the terminal.
+		select {
+		case <-answered:
+			restore()
+		case <-ctx.Done():
+			restore()
+			return ctx.Err()
+		}
+		if err != nil {
 			return err
 		}
 	}
