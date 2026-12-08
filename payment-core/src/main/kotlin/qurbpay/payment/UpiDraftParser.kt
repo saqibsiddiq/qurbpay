@@ -6,6 +6,7 @@ import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 
 /** Parsed details are unverified and suitable only for local review. */
+@ConsistentCopyVisibility
 data class UpiDraft internal constructor(
     val payeeVpa: String,
     val payeeName: String?,

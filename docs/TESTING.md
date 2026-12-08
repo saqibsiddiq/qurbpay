@@ -7,14 +7,24 @@
 | Host | CachyOS x86_64; ~15 GiB usable RAM reported, 15 GiB swap and 311 GiB free in workspace filesystem |
 | Android toolchain | ADB 37.0.0 present; Gradle 8.14.3 distribution cached. Java/Javac, Gradle and sdkmanager absent from PATH. No JDK or Android SDK confirmed in checked locations; Android environment variables unset. |
 | Backend tools | Go 1.27.1-X:nodwarf5, Rust/Cargo 1.98.0 reported by local binaries |
-| Device access (re-inspected 2026-12-08) | S23 reachable over wireless ADB (android-tools 37.0.0). Model SM-S911B, Android 17 / API 37, One UI 9, build `S911BXXSAGZK4`. DSDS dual-SIM: slot 1 Airtel (loaded), slot 2 empty. Installed UPI handlers observed: BHIM, Google Pay, Kotak 811. Only `getprop` and package listing were run; no calls, SMS or app launches. |
+| Device access (re-inspected 2026-12-08) | S23 reachable over wireless ADB (android-tools 37.0.0); not listed by `adb devices` after the later host reboot. Model SM-S911B, Android 17 / API 37, One UI 9, build `S911BXXSAGZK4`. DSDS dual-SIM: slot 1 Airtel (loaded), slot 2 empty. Installed UPI handlers observed: BHIM, Google Pay, Kotak 811. Only `getprop` and package listing were run; no calls, SMS or app launches. |
 | Git (re-inspected 2026-12-08) | No `.git` directory present; earlier read-only stub no longer exists. |
-| JDK (re-inspected 2026-12-08) | Still absent: no `java` on PATH, nothing under `/usr/lib/jvm`, no JDK package installed. Kotlin compiler not found under the home directory. Gradle 8.14.3 distribution cached. |
+| JDK | Absent at first inspection. OpenJDK 21.0.13.1 installed later on 2026-12-08 with a full system upgrade (kernel 7.3.8). Android SDK still absent. |
 | App, bank and carrier tests | No app or backend exists to build or test. No carrier calls, SMS or real financial operations were executed. |
 
 ## Actual results for the parser slice
 
-The synthetic JVM checks cover static and dynamic URIs, encoded separators, malformed UTF-8, control and bidi characters, duplicate fields, unsupported payment parameters and exact paise arithmetic including overflow. Running the compiler command failed because `kotlinc` was missing. A filesystem check found a cached Kotlin compiler JAR but no Java executable, and an attempt to reach a JDK download host failed at DNS resolution. The Kotlin sources were reviewed for those input boundaries, but compilation and all fixture assertions remain unverified.
+Observed 2026-12-08 on OpenJDK 21.0.13.1 with the Kotlin 2.0.21 compiler bundled in the cached Gradle 8.14.3 distribution. The `kotlinc` command in the README was not itself run.
+
+| Check | Observation |
+| --- | --- |
+| Compile with `-Werror` | Failed at first: the generated `UpiDraft.copy()` exposed the internal constructor. Clean after adding `@ConsistentCopyVisibility`. |
+| Synthetic fixtures (`ParserChecks.kt`) | 46 of 46 passed, before and after the fix. |
+| Draft tampering from another module | Before the fix, `copy(payeeVpa = "not validated")` compiled and ran. After it, the same code is a compile error. Manual check, not yet in the automated suite. |
+| Random input | 1,000,000 generated strings, fixed seed, no exceptions. Ad hoc run, not in the repository. Only 3 inputs were accepted, so this exercises rejection paths and says little about accepted ones. |
+| Compatibility probe (synthetic URIs) | Rejected: `mode`/`purpose`/`orgid`, `sign`, an unencoded space in `pn`, empty `am` or `mc`, `am=0`, a trailing `&`, and a zero-width joiner in an Indic name. No real merchant QR was tested. |
+
+An earlier attempt the same day could not compile because no JDK was installed.
 
 ## Expected results and coverage to implement
 
