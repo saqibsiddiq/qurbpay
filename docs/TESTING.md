@@ -63,7 +63,8 @@ Observed 2026-12-08.
 | User note on the S23 | Passed. An attempt marked as paid kept the state UNKNOWN. |
 | Crashes during the user's test | None in the Android crash log. |
 | Number shown in the phone app, duplicate warning, reference message, masking and themes on the S23 | The user reported testing as done without giving individual results. These leave no record in the app, so they are **not confirmed**. |
-| `*99#` menu on Airtel | **Not yet tested.** |
+| `*99#` menu on Airtel, 2026-12-08 | The menu opened on the S23 with an Airtel SIM and recognised the linked bank. Options in English: 1 Send Money, 3 Check Balance, 4 My Profile, 5 Pending Requests, 6 Transactions, 7 UPI PIN. Read from the screen with the user's permission. Whether Wi-Fi and mobile data were off was not recorded. |
+| `*99#` Send Money submenu and payment by UPI ID | **Not yet tested.** No payment was made. |
 
 ### Payment flow check to run
 
