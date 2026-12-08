@@ -34,7 +34,12 @@ sealed interface Screen {
         val hasInternet: Boolean,
         /** An earlier attempt at the same payment whose outcome nobody has settled. */
         val earlier: PaymentAttempt?,
+        /** Calling from here is not allowed or not wanted, so the user calls from the phone app. */
+        val byPhoneApp: Boolean = false,
     ) : Screen
+
+    /** The bank's dialog is on top, and these are the details to type into it. */
+    data class BankMenu(val id: String, val payeeVpa: String, val amountPaise: Long) : Screen
     data object History : Screen
     data class Attempt(val id: String, val fromHistory: Boolean) : Screen
 }
@@ -86,6 +91,7 @@ class PaymentViewModel(private val store: PaymentStore, private val handoff: Han
     fun back() {
         screen = when (val current = screen) {
             is Screen.Confirm -> Screen.Review(current.draft, current.amountText)
+            is Screen.BankMenu -> Screen.Attempt(current.id, fromHistory = false)
             is Screen.Attempt -> if (current.fromHistory) Screen.History else Screen.Home
             else -> Screen.Home
         }
@@ -104,16 +110,28 @@ class PaymentViewModel(private val store: PaymentStore, private val handoff: Han
         }
     }
 
+    fun usePhoneApp() {
+        screen = (screen as? Screen.Confirm ?: return).copy(byPhoneApp = true)
+    }
+
     /** Records the attempt first, so that a crash or a closed app cannot lose a payment that may have happened. */
-    fun openDialer() {
+    fun pay() {
         val confirm = screen as? Screen.Confirm ?: return
         if (isLeaving || confirm.blocker != null) return
         isLeaving = true
         viewModelScope.launch {
             try {
-                val id = store.begin(confirm.draft.payeeVpa, confirm.draft.payeeName, confirm.amountPaise)
-                if (!handoff.openDialer()) store.launchFailed(id)
-                screen = Screen.Attempt(id, fromHistory = false)
+                val vpa = confirm.draft.payeeVpa
+                val id = store.begin(vpa, confirm.draft.payeeName, confirm.amountPaise)
+                val opened = if (confirm.byPhoneApp) handoff.openDialer() else handoff.callBankMenu(vpa)
+                if (!opened) store.launchFailed(id)
+                screen = if (opened && !confirm.byPhoneApp) {
+                    // The dialog may never pause this app, so there is no return to wait for.
+                    store.settleInterrupted()
+                    Screen.BankMenu(id, vpa, confirm.amountPaise)
+                } else {
+                    Screen.Attempt(id, fromHistory = false)
+                }
             } finally {
                 isLeaving = false
             }
@@ -130,7 +148,10 @@ class PaymentViewModel(private val store: PaymentStore, private val handoff: Han
     }
 
     fun report(id: String, report: UserReport) {
-        viewModelScope.launch { store.report(id, report) }
+        viewModelScope.launch {
+            store.report(id, report)
+            if (screen is Screen.BankMenu) back()
+        }
     }
 
     fun delete(id: String) {

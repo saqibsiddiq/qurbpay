@@ -10,14 +10,15 @@ Store minimal local history in private app storage. Disable or explicitly exclud
 
 ## Implemented controls (build 0.4.0)
 
-- Camera is the only permission the user is asked for. `ACCESS_NETWORK_STATE` shows whether the phone is online and is granted automatically. `INTERNET` is removed at manifest merge, so a library cannot add it, and the app process cannot open network connections.
+- The user is asked for two permissions. Camera is for scanning. `CALL_PHONE`, since build 0.9.0, is for calling the bank menu, and the app also works without it. The permission would allow any call, so the code has one call site with a constant number, and a test passes a hostile payee to it. `ACCESS_NETWORK_STATE` shows whether the phone is online and is granted automatically. `INTERNET` is removed at manifest merge, so a library cannot add it, and the app process cannot open network connections.
 - The emoji library's startup hook is removed because it can ask Google Play services for a font.
 - Backup and device transfer are disabled. History is kept in app-private storage, protected by Android's own storage encryption and not encrypted again by the app.
 - Only the launcher activity is exported for general use. AndroidX's profile installer receiver is also exported, but only to callers holding the system `DUMP` permission.
 - The Gradle distribution, wrapper JAR and libraries are pinned by SHA-256. Pins record what was first downloaded and do not prove that version was safe.
+- No accessibility service or overlay is used. Other apps fill in the bank's dialog that way, which would also let them see the PIN.
 - The app's own code path cannot set SUBMITTED, PENDING, SUCCESS or REVERSED. Tests check every combination.
 - History and result screens hide all but the last four digits of mobile numbers. The full UPI ID is stored, and shown before payment so the user can check it.
-- Copying a UPI ID places it on the system clipboard, where the app in front can read it. This happens only when the user taps Copy.
+- Copying a UPI ID places it on the system clipboard, where the app in front can read it. This happens only when the user taps Copy or Open bank menu.
 
 ## Implemented controls (simulated bank)
 

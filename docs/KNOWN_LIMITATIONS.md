@@ -1,7 +1,8 @@
 # Known limitations
 
 - SMS payment from an installed smartphone app is not among the 123PAY forms that NPCI lists. Whether it could be approved is unknown.
-- With `*99#` the user must type the UPI ID and amount into the bank menu by hand.
+- With `*99#` the user must paste the UPI ID and type the amount into the bank's dialog. Android offers apps no way to answer it.
+- The direct code `*99*1*3#` has been seen working with one bank on Airtel only. No NPCI document for it was found. Where it fails, Help offers the phone app with `*99#`. Other projects report that Jio does not support `*99#` at all.
 - The app cannot learn the result of any real payment. It stays unknown unless the user adds a note.
 - Codes with a `tr` reference cannot use `*99#`, so they cannot be paid offline.
 - The duplicate warning compares payee and amount only. It does not notice a repeat with a different amount.

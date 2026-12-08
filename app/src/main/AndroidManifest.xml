@@ -7,6 +7,12 @@
     <!-- Shows whether the phone is online. It does not let the app use the connection. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- Calls one fixed code, the bank menu, when the user asks for it. Without it the phone app is opened instead. -->
+    <uses-feature
+        android:name="android.hardware.telephony"
+        android:required="false" />
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+
     <!-- Scanning must work offline. Strip network access even if a library asks for it. -->
     <uses-permission
         android:name="android.permission.INTERNET"

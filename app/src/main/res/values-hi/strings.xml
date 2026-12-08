@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Reviewed by a person. Record any change to the meaning in docs/translations/hindi-review.md. -->
+<!-- Reviewed by a person, except where marked. Record any change to the meaning in docs/translations/hindi-review.md. -->
 <resources>
     <string name="camera_needed">QR कोड स्कैन करने के लिए QurbPay को कैमरा चाहिए। तस्वीरें इसी फ़ोन में रहती हैं और सेव नहीं की जातीं।</string>
     <string name="allow_camera">कैमरे की अनुमति दें</string>
@@ -77,4 +77,10 @@
     <string name="scan">स्कैन करें</string>
     <string name="details">जानकारी</string>
     <string name="help">मदद</string>
+
+    <!-- New, version 0.9.0. Not yet reviewed by a person. -->
+    <string name="open_bank_menu">बैंक मेन्यू खोलें</string>
+    <string name="use_phone_app">फ़ोन ऐप से करें</string>
+    <string name="call_permission">Android कॉल की अनुमति माँगेगा। QurbPay सिर्फ़ आपके बैंक के मेन्यू पर कॉल करता है।</string>
+    <string name="bank_menu_steps">1. “बैंक मेन्यू खोलें” दबाएँ। UPI ID अपने आप कॉपी हो जाएगी।\n2. अगर फ़ोन SIM चुनने को कहे, तो वह SIM चुनें जो आपके बैंक खाते से जुड़ा है।\n3. UPI ID पेस्ट करें, फिर रकम लिखें।\n4. अगर बैंक कोई नाम दिखाए, तो अपना UPI PIN डालने से पहले उसे जाँच लें।</string>
 </resources>

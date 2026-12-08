@@ -25,6 +25,9 @@ enum class UssdBlocker {
 object UssdBanking {
     const val CODE = "*99#"
 
+    /** Goes straight to the question for a UPI ID. Seen working on Airtel only, and not documented by NPCI. */
+    const val UPI_ID_CODE = "*99*1*3#"
+
     /** Limit per payment stated in bank and NPCI FAQs. */
     const val LIMIT_PAISE = 5_000_00L
 

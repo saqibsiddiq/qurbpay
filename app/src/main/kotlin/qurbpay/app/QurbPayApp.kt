@@ -1,6 +1,9 @@
 package qurbpay.app
 
+import android.Manifest
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,8 +24,13 @@ fun QurbPayApp(viewModel: PaymentViewModel) {
     val attempts by viewModel.attempts.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var hint by remember { mutableStateOf(context.cellularHint()) }
+    var mayCall by remember { mutableStateOf(context.mayCall()) }
+    val askToCall = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+        if (allowed) viewModel.pay() else viewModel.usePhoneApp()
+    }
     LifecycleResumeEffect(Unit) {
         hint = context.cellularHint()
+        mayCall = context.mayCall()
         onPauseOrDispose { }
     }
     Box(Modifier.fillMaxSize()) {
@@ -44,7 +52,16 @@ fun QurbPayApp(viewModel: PaymentViewModel) {
                 top = { TopBar(viewModel::back) },
             ) { MainButton(R.string.scan_again, viewModel::scan, icon = R.drawable.ic_qr_code) }
             is Screen.Review -> ReviewScreen(screen, viewModel::onAmountEntered, viewModel::back)
-            is Screen.Confirm -> ConfirmScreen(screen, hint, viewModel::openDialer, viewModel::scan, viewModel::back)
+            is Screen.Confirm -> ConfirmScreen(
+                screen,
+                hint,
+                mayCall,
+                onPay = { if (screen.byPhoneApp || mayCall) viewModel.pay() else askToCall.launch(Manifest.permission.CALL_PHONE) },
+                viewModel::usePhoneApp,
+                viewModel::scan,
+                viewModel::back,
+            )
+            is Screen.BankMenu -> BankMenuScreen(screen, { viewModel.report(screen.id, it) }, viewModel::back)
             Screen.History -> HistoryScreen(attempts, viewModel::showAttempt, viewModel::deleteAll, viewModel::back)
             is Screen.Attempt -> attempts?.find { it.id == screen.id }?.let { attempt ->
                 AttemptScreen(

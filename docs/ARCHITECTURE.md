@@ -4,7 +4,7 @@ Android flow: CameraX + bundled ZXing → Kotlin payment draft → Compose revie
 
 A transport reports availability with an observation time, reason and confidence, launches a user-authorised attempt and exposes permitted status queries. The domain records attempt identity before leaving the app. Local and external signals are typed by evidence origin. Rank eligible channels before initiation only. Keep one unresolved attempt per draft/order and surface its existing status rather than opening another channel. Separate lab and future production adapters through build configuration and trust roots.
 
-Online handoff requires validated internet and an eligible handler. USSD opens the dialer for a constant code; IVR opens a vetted provider number only with confirmed eligibility. Simulation uses explicit simulation labels and isolated keys and state. SMS and 123PAY production implementations remain disabled.
+Online handoff requires validated internet and an eligible handler. USSD calls a constant code or opens the dialer for one; IVR opens a vetted provider number only with confirmed eligibility. Simulation uses explicit simulation labels and isolated keys and state. SMS and 123PAY production implementations remain disabled.
 
 ## Implemented modules
 
@@ -16,9 +16,11 @@ Room stores two tables: `attempt` holds the current state and `state_change` is 
 
 ### Handoff to `*99#`
 
-1. The attempt is saved as AWAITING_AUTHORIZATION before the phone app opens. If saving fails, the phone app does not open.
-2. `ACTION_DIAL` fills in the code. The user decides whether to call, so no phone permission is needed.
-3. Returning to the app, or restarting it after it was killed, changes the attempt to UNKNOWN.
+1. The attempt is saved as AWAITING_AUTHORIZATION before anything is called or opened. If saving fails, nothing happens.
+2. **Open bank menu** copies the UPI ID and asks Android to call `*99*1*3#`, which leads straight to the question for a UPI ID. The expected result is Android's own dialog on top of QurbPay. The user pastes the UPI ID and types the amount and PIN there. QurbPay cannot read or fill that dialog.
+   - This needs the `CALL_PHONE` permission, which is asked for at that moment. The number is a constant, and nothing from a QR code can reach it.
+   - The attempt becomes UNKNOWN as soon as the call is placed, because the dialog may never pause the app. The details stay on screen behind it.
+3. If the permission is refused, or the user prefers it, `ACTION_DIAL` fills in `*99#` in the phone app and the user decides whether to call. Returning to QurbPay, or restarting it after it was killed, changes the attempt to UNKNOWN. A failed call never moves to the phone app by itself.
 4. The user may add a note saying they paid or did not. It is stored apart from the state and never shown as a confirmed result.
 5. Starting the same payee and amount again while an earlier attempt has no note shows a warning that must be acknowledged.
 

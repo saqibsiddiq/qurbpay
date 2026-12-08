@@ -1,7 +1,5 @@
 package qurbpay.app
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -43,6 +41,7 @@ import qurbpay.payment.AmountError
 import qurbpay.payment.PaymentAttempt
 import qurbpay.payment.UpiDraft
 import qurbpay.payment.UpiDraftParser
+import qurbpay.payment.UserReport
 import qurbpay.payment.UssdBanking
 import qurbpay.payment.UssdBlocker
 import qurbpay.payment.checkAmount
@@ -112,7 +111,15 @@ fun CodeDetails(draft: UpiDraft) {
 
 /** A script for the bank's menu: what to choose and what to type, in order. */
 @Composable
-fun ConfirmScreen(screen: Screen.Confirm, hint: CellularHint?, onOpenDialer: () -> Unit, onScanAgain: () -> Unit, onBack: () -> Unit) {
+fun ConfirmScreen(
+    screen: Screen.Confirm,
+    hint: CellularHint?,
+    mayCall: Boolean,
+    onPay: () -> Unit,
+    onUsePhoneApp: () -> Unit,
+    onScanAgain: () -> Unit,
+    onBack: () -> Unit,
+) {
     var showHelp by rememberSaveable { mutableStateOf(false) }
     var checkedBank by rememberSaveable(screen) { mutableStateOf(false) }
     val top: @Composable () -> Unit = { TopBar(onBack) { IconAction(R.drawable.ic_info, R.string.help, { showHelp = true }) } }
@@ -135,29 +142,63 @@ fun ConfirmScreen(screen: Screen.Confirm, hint: CellularHint?, onOpenDialer: () 
                 if (screen.earlier != null) PayingTwice(screen.earlier, checkedBank) { checkedBank = it }
                 if (hint != null) Warning(stringResource(hint.message))
                 if (screen.hasInternet) OtherButton(R.string.online_title, { showHelp = true }, icon = R.drawable.ic_wifi_high)
-                MainButton(R.string.open_dialer, onOpenDialer, icon = R.drawable.ic_phone, enabled = screen.earlier == null || checkedBank)
+                // Android's own question sounds broader than what the app does.
+                if (!screen.byPhoneApp && !mayCall) Text(stringResource(R.string.call_permission), style = Ui.small, color = Ui.quiet)
+                MainButton(
+                    if (screen.byPhoneApp) R.string.open_dialer else R.string.open_bank_menu,
+                    onPay,
+                    icon = R.drawable.ic_phone,
+                    enabled = screen.earlier == null || checkedBank,
+                )
             },
         ) {
-            Step(stringResource(R.string.menu_code))
-            Step(stringResource(R.string.menu_send_money))
-            Step(screen.draft.payeeVpa, label = stringResource(R.string.menu_upi_id)) { CopyButton(screen.draft.payeeVpa) }
-            Step(formatRupees(screen.amountPaise), label = stringResource(R.string.label_amount))
-            Step(stringResource(R.string.menu_pin), isLast = true)
-            Text(stringResource(R.string.check_name), Modifier.padding(start = 28.dp, top = 2.dp), style = Ui.small, color = Ui.unknown)
+            if (screen.byPhoneApp) {
+                Step(stringResource(R.string.menu_code))
+                Step(stringResource(R.string.menu_send_money))
+            }
+            WhatToType(screen.draft.payeeVpa, screen.amountPaise)
         }
     }
-    if (showHelp) Sheet({ showHelp = false }) { PaymentHelp() }
+    if (showHelp) {
+        Sheet({ showHelp = false }) {
+            PaymentHelp(screen.byPhoneApp) {
+                if (blocker == null && !screen.byPhoneApp) {
+                    OtherButton(R.string.use_phone_app, {
+                        showHelp = false
+                        onUsePhoneApp()
+                    })
+                }
+            }
+        }
+    }
+}
+
+/** Stays behind the bank's dialog, so that the details can be read while typing. */
+@Composable
+fun BankMenuScreen(screen: Screen.BankMenu, onReport: (UserReport) -> Unit, onBack: () -> Unit) {
+    Page(
+        { TopBar(onBack) },
+        actions = {
+            TwoButtons(
+                { OtherButton(R.string.not_paid, { onReport(UserReport.SAYS_NOT_PAID) }, it) },
+                { OtherButton(R.string.paid, { onReport(UserReport.SAYS_PAID) }, it) },
+            )
+        },
+    ) { WhatToType(screen.payeeVpa, screen.amountPaise) }
+}
+
+@Composable
+private fun WhatToType(payeeVpa: String, amountPaise: Long) {
+    Step(payeeVpa, label = stringResource(R.string.menu_upi_id)) { CopyButton(payeeVpa) }
+    Step(formatRupees(amountPaise), label = stringResource(R.string.label_amount))
+    Step(stringResource(R.string.menu_pin), isLast = true)
+    Text(stringResource(R.string.check_name), Modifier.padding(start = 28.dp, top = 2.dp), style = Ui.small, color = Ui.unknown)
 }
 
 @Composable
 private fun CopyButton(vpa: String) {
     val context = LocalContext.current
-    val label = stringResource(R.string.label_vpa)
-    IconAction(
-        R.drawable.ic_copy,
-        R.string.copy,
-        { context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(label, vpa)) },
-    )
+    IconAction(R.drawable.ic_copy, R.string.copy, { context.copyVpa(vpa) })
 }
 
 /** The one place on this path where full sentences are needed: money could be taken twice. */
@@ -175,10 +216,11 @@ private fun PayingTwice(earlier: PaymentAttempt, checked: Boolean, onChecked: (B
 }
 
 @Composable
-fun PaymentHelp() {
+fun PaymentHelp(byPhoneApp: Boolean, otherWay: @Composable () -> Unit = {}) {
     SheetTitle(R.string.ussd_title)
-    NumberedSteps(stringResource(R.string.ussd_steps))
+    NumberedSteps(stringResource(if (byPhoneApp) R.string.ussd_steps else R.string.bank_menu_steps))
     Text(stringResource(R.string.ussd_caveat), style = Ui.small, color = Ui.quiet)
+    otherWay()
     SheetTitle(R.string.online_title)
     Text(stringResource(R.string.online_advice))
 }

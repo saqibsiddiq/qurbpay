@@ -41,6 +41,11 @@ class PaymentViewModelTest {
         return viewModel.screen as Screen.Confirm
     }
 
+    private fun payByPhoneApp() {
+        viewModel.usePhoneApp()
+        viewModel.pay()
+    }
+
     @Test
     fun laterFramesCannotReplaceDetailsUnderReview() {
         viewModel.scan()
@@ -77,7 +82,7 @@ class PaymentViewModelTest {
     @Test
     fun attemptIsSavedBeforeTheDialerOpens() {
         confirm()
-        viewModel.openDialer()
+        payByPhoneApp()
         assertEquals(listOf("begin", "dialer"), log)
         assertEquals(PaymentState.AWAITING_AUTHORIZATION, store.rows.value.single().state)
         assertTrue(viewModel.screen is Screen.Attempt)
@@ -86,7 +91,7 @@ class PaymentViewModelTest {
     @Test
     fun returningFromTheDialerIsUnknownAndNeverPaid() {
         confirm()
-        viewModel.openDialer()
+        payByPhoneApp()
         viewModel.onResumed()
         assertEquals(PaymentState.UNKNOWN, store.rows.value.single().state)
     }
@@ -103,7 +108,7 @@ class PaymentViewModelTest {
     fun missingDialerIsRecordedAsNotSent() {
         handoff.works = false
         confirm()
-        viewModel.openDialer()
+        payByPhoneApp()
         assertEquals(PaymentState.FAILED, store.rows.value.single().state)
     }
 
@@ -112,8 +117,8 @@ class PaymentViewModelTest {
         val gate = CompletableDeferred<Unit>()
         store.gate = gate
         confirm()
-        viewModel.openDialer()
-        viewModel.openDialer()
+        payByPhoneApp()
+        payByPhoneApp()
         viewModel.onResumed()
         gate.complete(Unit)
         assertEquals(listOf("begin", "dialer"), log)
@@ -123,7 +128,7 @@ class PaymentViewModelTest {
     @Test
     fun repeatingAnUnresolvedPaymentIsFlaggedUntilTheUserSettlesIt() {
         assertNull(confirm().earlier)
-        viewModel.openDialer()
+        payByPhoneApp()
         viewModel.onResumed()
         assertNotNull(confirm().earlier)
         assertNull("another amount is another payment", confirm(amount = "11").earlier)
@@ -135,16 +140,77 @@ class PaymentViewModelTest {
     @Test
     fun blockedPaymentNeverOpensTheDialer() {
         assertEquals(UssdBlocker.OVER_LIMIT, confirm(amount = "5000.01").blocker)
-        viewModel.openDialer()
+        payByPhoneApp()
         assertEquals(UssdBlocker.HAS_REFERENCE, confirm("&tr=ORDER1").blocker)
-        viewModel.openDialer()
+        payByPhoneApp()
+        assertTrue(log.isEmpty())
+    }
+
+    @Test
+    fun callFromTheAppIsSavedFirstAndUnknownAtOnce() {
+        confirm()
+        viewModel.pay()
+        assertEquals(listOf("begin", "call fixture@sandbox"), log)
+        val attempt = store.rows.value.single()
+        assertEquals("the app may never be paused", PaymentState.UNKNOWN, attempt.state)
+        assertEquals(Screen.BankMenu(attempt.id, "fixture@sandbox", 1000), viewModel.screen)
+        viewModel.onResumed()
+        assertTrue("the details stay while the bank asks", viewModel.screen is Screen.BankMenu)
+    }
+
+    @Test
+    fun leavingTheBankMenuNeverMeansPaid() {
+        confirm()
+        viewModel.pay()
+        viewModel.back()
+        val attempt = store.rows.value.single()
+        assertEquals(Screen.Attempt(attempt.id, fromHistory = false), viewModel.screen)
+        assertTrue(attempt.isUnresolved)
+        assertNotNull(confirm().earlier)
+    }
+
+    @Test
+    fun noteAfterTheBankMenuIsOnlyANote() {
+        confirm()
+        viewModel.pay()
+        val id = store.rows.value.single().id
+        viewModel.report(id, UserReport.SAYS_PAID)
+        assertEquals(Screen.Attempt(id, fromHistory = false), viewModel.screen)
+        assertEquals(PaymentState.UNKNOWN, store.rows.value.single().state)
+        assertEquals(UserReport.SAYS_PAID, store.rows.value.single().userReport)
+    }
+
+    @Test
+    fun callThatCannotBePlacedIsNotSentAndNotRetriedElsewhere() {
+        handoff.works = false
+        confirm()
+        viewModel.pay()
+        assertEquals(listOf("begin", "call fixture@sandbox"), log)
+        assertEquals(PaymentState.FAILED, store.rows.value.single().state)
+        assertTrue(viewModel.screen is Screen.Attempt)
+    }
+
+    @Test
+    fun refusingTheCallPermissionStartsNothing() {
+        confirm()
+        viewModel.usePhoneApp()
+        assertTrue((viewModel.screen as Screen.Confirm).byPhoneApp)
+        assertTrue(log.isEmpty())
+    }
+
+    @Test
+    fun blockedPaymentIsNeverCalled() {
+        confirm(amount = "5000.01")
+        viewModel.pay()
+        confirm("&tr=ORDER1")
+        viewModel.pay()
         assertTrue(log.isEmpty())
     }
 
     @Test
     fun deletingRemovesThePaymentAndReturnsToHistory() {
         confirm()
-        viewModel.openDialer()
+        payByPhoneApp()
         viewModel.onResumed()
         val id = store.rows.value.single().id
         viewModel.showAttempt(id)
@@ -159,6 +225,10 @@ class PaymentViewModelTest {
         override fun hasInternet() = true
         override fun openDialer(): Boolean {
             log += "dialer"
+            return works
+        }
+        override fun callBankMenu(payeeVpa: String): Boolean {
+            log += "call $payeeVpa"
             return works
         }
     }

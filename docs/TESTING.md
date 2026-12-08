@@ -188,6 +188,27 @@ Observed 2026-12-08.
 | Option names in the Hindi `*99#` menu | **Not yet tested.** |
 | Layout on the S23 | **Not yet tested.** On Android 13 and later: Settings → Apps → QurbPay → Language. |
 
+## Actual results for build 0.9.0 (bank menu without the phone app)
+
+Observed 2026-12-08.
+
+| Check | Observation |
+| --- | --- |
+| Direct code `*99*1*3#` | Dialled by the owner in the phone app on the S23. They report that it asks for a UPI ID straight away. |
+| JVM tests | 69 of 69 passed. New ones cover saving before the call, UNKNOWN at once, refusal of the permission, no switch to another channel, and a hostile payee that must not change the number. Android's call service was imitated. |
+| Screens drawn on the laptop | The new screens were inspected in English, in Hindi and with large text. |
+| Lint and release build | Passed. `CALL_PHONE` is the only new permission. The release build was not run. |
+| New Hindi texts | **Not yet reviewed by a person.** |
+| Calling from QurbPay on the S23 | **Not yet tested.** |
+
+### Check to run on the S23
+
+1. Scan test code 1, enter 10 and tap **Open bank menu**. Allow calls.
+2. Expected: the bank's question for a UPI ID appears on top of QurbPay and the phone app does not open. Note anything else that flashes up.
+3. Hold the text field and check that **Paste** offers the UPI ID. Do not send it. Cancel.
+4. Expected: QurbPay still shows the details, with **Not paid** and **Paid**. Tap **Not paid**.
+5. Repeat with Wi-Fi and mobile data off.
+
 ## Actual results for build 0.8.0 (dark dot-matrix design)
 
 Observed 2026-12-08. The owner approved the look and the new Hindi texts.
