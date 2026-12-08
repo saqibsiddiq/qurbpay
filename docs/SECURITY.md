@@ -1,5 +1,7 @@
 # Proposed security design
 
+To report a weakness, use **Report a vulnerability** on the Security tab of the GitHub repository. Please do not open a public issue, and never send a PIN or bank details.
+
 Trust boundaries are camera/manual input → Android app; app → dialer or payment handler; lab client → untrusted SMS → relay → authenticated backend; backend → ledger/audit; future PSP → partner status ingestion. All request fields start untrusted. Treat intent results, SMS sender IDs, delivery receipts and user reports as informational. Authoritative status must bind to the attempt and financial context.
 
 Use Android Keystore for lab keys where supported and verify key origin and hardware backing on the actual device if relevant. Provision per-device keys through a physically controlled exchange. Use direction-separated keys and standard platform AES-GCM implementations with unique per-key nonces, full tags and a versioned canonical envelope. Confirm nonce strategy and key lifetime before implementing. Authenticate message type, client and key identity, transaction ID, timestamps and non-public content; encode using a bounded SMS-safe alphabet and measure real payload sizes. Use synthetic account identifiers and exact integer paise. Authenticated encryption supplies integrity; asymmetric signatures are required only where a chosen protocol specifies them. Keep test and production namespaces independent.

@@ -37,7 +37,7 @@ fun QurbPayApp(viewModel: PaymentViewModel) {
         BackHandler(enabled = viewModel.screen != Screen.Home, onBack = viewModel::back)
         when (val screen = viewModel.screen) {
             Screen.Home -> HomeScreen(
-                HomeState(attempts.orEmpty().count { it.isUnresolved }, viewModel.hasInternet, canCall = hint == null),
+                HomeState(hasInternet = viewModel.hasInternet, canCall = hint == null),
                 viewModel::scan,
                 viewModel::enterVpa,
                 viewModel::showHistory,
@@ -65,11 +65,12 @@ fun QurbPayApp(viewModel: PaymentViewModel) {
                 viewModel::scan,
                 viewModel::back,
             )
-            is Screen.BankMenu -> BankMenuScreen(screen, { viewModel.report(screen.id, it) }, viewModel::back)
+            is Screen.BankMenu -> BankMenuScreen(screen, viewModel::leaveBankMenu)
             Screen.History -> HistoryScreen(attempts, viewModel::showAttempt, viewModel::deleteAll, viewModel::back)
             is Screen.Attempt -> attempts?.find { it.id == screen.id }?.let { attempt ->
                 AttemptScreen(
                     attempt,
+                    canAddNote = screen.fromHistory,
                     onReport = { viewModel.report(attempt.id, it) },
                     onDelete = { viewModel.delete(attempt.id) },
                     onBack = viewModel::back,

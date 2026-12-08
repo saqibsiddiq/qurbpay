@@ -16,7 +16,7 @@ Still open, to be answered by testing: does the \*99# menu show "Send Money" in 
 
 ## Added in version 0.10.0
 
-**Not yet reviewed by a person.** In Help, step 1 now says “पैसे दें” दबाएँ, because the button was renamed.
+Approved by the project's developer on 2026-12-09. In Help, step 1 now says “पैसे दें” दबाएँ, because the button was renamed.
 
 | English | Hindi | Where |
 | --- | --- | --- |

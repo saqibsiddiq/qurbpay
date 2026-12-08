@@ -5,7 +5,7 @@
 - The direct code `*99*1*3#` has been seen working with one bank on Airtel only. No NPCI document for it was found. Where it fails, Help offers the phone app with `*99#`. Other projects report that Jio does not support `*99#` at all.
 - The app cannot learn the result of any real payment. It stays unknown unless the user adds a note.
 - Codes with a `tr` reference cannot use `*99#`, so they cannot be paid offline.
-- The duplicate warning compares payee and amount only. It does not notice a repeat with a different amount.
+- The duplicate warning compares payee and amount only. It does not notice a repeat with a different amount. It also appears when the user buys the same thing again, until the earlier payment is marked in History.
 - Android's internet status can be out of date. SIM and airplane mode checks only catch obvious problems and do not show whether `*99#` will work.
 - Only `upi://pay` codes are read. Bharat QR (EMV) codes, mandates and old codes using a bare `%` as a space are refused. No real merchant QR has been tested.
 - Signatures are not checked. A replaced sticker with a valid UPI ID looks like any other code.

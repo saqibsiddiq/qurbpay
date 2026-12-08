@@ -84,7 +84,7 @@ class ScreenRenderTest {
         "pay" to { ConfirmScreen(confirm(), null, true, {}, {}, {}) },
         "pay-permission" to { ConfirmScreen(confirm(), null, false, {}, {}, {}) },
         "pay-phone-app" to { ConfirmScreen(confirm().copy(byPhoneApp = true), null, false, {}, {}, {}) },
-        "bank-menu" to { BankMenuScreen(Screen.BankMenu("1", "chaistall@sandbox", 120_50), {}, {}) },
+        "bank-menu" to { BankMenuScreen(Screen.BankMenu("chaistall@sandbox", 120_50), {}) },
         "pay-again" to { ConfirmScreen(confirm(earlier = history[0]), null, true, {}, {}, {}) },
         "pay-blocked" to { ConfirmScreen(confirm("&tr=1", blocker = UssdBlocker.HAS_REFERENCE), null, true, {}, {}, {}) },
         "help" to { SheetContent { PaymentHelp(byPhoneApp = false) {} } },
@@ -92,8 +92,8 @@ class ScreenRenderTest {
         "details" to { SheetContent { CodeDetails(draft("&tr=ORDER-17&tn=Two teas&sign=x")) } },
         "history" to { HistoryScreen(history, {}, {}, {}) },
         "history-empty" to { HistoryScreen(emptyList(), {}, {}, {}) },
-        "outcome" to { AttemptScreen(history[0], {}, {}, {}) },
-        "outcome-note" to { AttemptScreen(history[1], {}, {}, {}) },
+        "outcome" to { AttemptScreen(history[0], canAddNote = false, {}, {}, {}) },
+        "outcome-note" to { AttemptScreen(history[1], canAddNote = true, {}, {}, {}) },
         "delete" to { DeleteQuestion(R.string.delete_one_question, true, {}, {}) },
     )
 

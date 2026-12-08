@@ -2,7 +2,7 @@
 
 Pay by UPI without internet, through your bank's own `*99#` menu.
 
-![Five QurbPay screens: home, scanning, the amount, the bank menu steps and an unknown outcome](docs/images/screens.png)
+![Five QurbPay screens: home, scanning, the amount, the details to type and the history](docs/images/screens.png)
 
 1. Scan a shop's QR code or type a UPI ID. This works offline.
 2. QurbPay checks the code and the amount, copies the UPI ID and opens the bank menu.
@@ -26,7 +26,6 @@ The project also researches payments by encrypted SMS, using fake money and a si
 - [Roadmap, costs and acceptance criteria](docs/ROADMAP.md)
 - [Architecture](docs/ARCHITECTURE.md) and [transaction lifecycle](docs/TRANSACTION_LIFECYCLE.md)
 - [Simulated bank and SMS protocol](docs/SIMULATOR.md)
-- [Plan and drafts for contacting NPCI](docs/outreach/PLAN.md)
 - [Security](docs/SECURITY.md) and [threat model](docs/THREAT_MODEL.md)
 - [Samsung Galaxy S23 test plan and actual results](docs/TESTING.md)
 - [What real payments would require](docs/REGULATORY_REQUIREMENTS.md) and [known limitations](docs/KNOWN_LIMITATIONS.md)

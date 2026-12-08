@@ -1,6 +1,6 @@
 # Privacy
 
-Applies to QurbPay 0.10.0. Last changed on 8 December 2026.
+Applies to QurbPay 0.11.0. Last changed on 9 December 2026.
 
 **QurbPay sends nothing to its developers.** The app has no internet access, accounts, adverts or tracking.
 

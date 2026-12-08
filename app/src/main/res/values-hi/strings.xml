@@ -78,7 +78,7 @@
     <string name="details">जानकारी</string>
     <string name="help">मदद</string>
 
-    <!-- New, version 0.9.0. "pay", "online_instead" and step 1 of "bank_menu_steps" are not yet reviewed by a person. -->
+    <!-- New, version 0.9.0. -->
     <string name="pay">पैसे दें</string>
     <string name="online_instead">इंटरनेट होने पर अपने रोज़ के UPI ऐप से पैसे दें।</string>
     <string name="use_phone_app">फ़ोन ऐप से करें</string>

@@ -188,6 +188,16 @@ Observed 2026-12-08.
 | Option names in the Hindi `*99#` menu | **Not yet tested.** |
 | Layout on the S23 | **Not yet tested.** On Android 13 and later: Settings → Apps → QurbPay → Language. |
 
+## Actual results for build 0.11.0 (one Done button)
+
+Observed 2026-12-09. After the bank's dialog there is one button, Done. Notes about the result moved to History, and Home no longer counts unknown payments.
+
+| Check | Observation |
+| --- | --- |
+| JVM tests | 71 of 71 passed. |
+| Lint and release build | Passed. Not signed or run. |
+| On the S23 | **Not yet tested.** |
+
 ## Actual results for build 0.10.0 (one Pay button)
 
 Observed 2026-12-08. The owner asked for one button, so paying now takes one tap from the amount.
@@ -197,8 +207,8 @@ Observed 2026-12-08. The owner asked for one button, so paying now takes one tap
 | JVM tests | 71 of 71 passed. New ones check that one tap starts one payment, and that it never skips a warning, a blocked code or the choice of the phone app. |
 | Screens drawn on the laptop | The changed screens were inspected in English, and two of them in Hindi. |
 | Lint and release build | Passed. Not signed or run. |
-| New Hindi texts | **Not yet reviewed by a person.** |
-| On the S23 | **Not yet tested.** |
+| New Hindi texts | Approved by the owner on 2026-12-09. |
+| On the S23 | The owner reported on 2026-12-09 that one tap on Pay works. |
 
 ## Actual results for build 0.9.0 (bank menu without the phone app)
 

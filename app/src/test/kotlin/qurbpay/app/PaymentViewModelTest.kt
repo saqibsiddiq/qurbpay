@@ -147,15 +147,27 @@ class PaymentViewModelTest {
     }
 
     @Test
-    fun callFromTheAppIsSavedFirstAndUnknownAtOnce() {
+    fun callFromTheAppIsSavedFirstAndUnknownWhenDone() {
         confirm()
         viewModel.pay()
         assertEquals(listOf("begin", "call fixture@sandbox"), log)
-        val attempt = store.rows.value.single()
-        assertEquals("the app may never be paused", PaymentState.UNKNOWN, attempt.state)
-        assertEquals(Screen.BankMenu(attempt.id, "fixture@sandbox", 1000), viewModel.screen)
+        assertEquals(Screen.BankMenu("fixture@sandbox", 1000), viewModel.screen)
         viewModel.onResumed()
         assertTrue("the details stay while the bank asks", viewModel.screen is Screen.BankMenu)
+        viewModel.leaveBankMenu()
+        assertEquals(Screen.Home, viewModel.screen)
+        assertEquals(PaymentState.UNKNOWN, store.rows.value.single().state)
+    }
+
+    @Test
+    fun appKilledDuringTheBankMenuShowsThePaymentAgain() {
+        confirm()
+        viewModel.pay()
+        val id = store.rows.value.single().id
+        val restarted = PaymentViewModel(store, handoff)
+        restarted.onResumed()
+        assertEquals(Screen.Attempt(id, fromHistory = false), restarted.screen)
+        assertEquals(PaymentState.UNKNOWN, store.rows.value.single().state)
     }
 
     @Test
@@ -185,25 +197,14 @@ class PaymentViewModelTest {
     }
 
     @Test
-    fun leavingTheBankMenuNeverMeansPaid() {
+    fun goingBackFromTheBankMenuNeverMeansPaid() {
         confirm()
         viewModel.pay()
         viewModel.back()
-        val attempt = store.rows.value.single()
-        assertEquals(Screen.Attempt(attempt.id, fromHistory = false), viewModel.screen)
-        assertTrue(attempt.isUnresolved)
-        assertNotNull(confirm().earlier)
-    }
-
-    @Test
-    fun noteAfterTheBankMenuIsOnlyANote() {
-        confirm()
-        viewModel.pay()
-        val id = store.rows.value.single().id
-        viewModel.report(id, UserReport.SAYS_PAID)
-        assertEquals(Screen.Attempt(id, fromHistory = false), viewModel.screen)
+        assertEquals(Screen.Home, viewModel.screen)
         assertEquals(PaymentState.UNKNOWN, store.rows.value.single().state)
-        assertEquals(UserReport.SAYS_PAID, store.rows.value.single().userReport)
+        assertNull(store.rows.value.single().userReport)
+        assertNotNull(confirm().earlier)
     }
 
     @Test

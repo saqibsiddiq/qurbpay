@@ -40,7 +40,7 @@ sealed interface Screen {
     ) : Screen
 
     /** The bank's dialog is on top, and these are the details to type into it. */
-    data class BankMenu(val id: String, val payeeVpa: String, val amountPaise: Long) : Screen
+    data class BankMenu(val payeeVpa: String, val amountPaise: Long) : Screen
     data object History : Screen
     data class Attempt(val id: String, val fromHistory: Boolean) : Screen
 }
@@ -90,9 +90,9 @@ class PaymentViewModel(private val store: PaymentStore, private val handoff: Han
     }
 
     fun back() {
+        if (screen is Screen.BankMenu) return leaveBankMenu()
         screen = when (val current = screen) {
             is Screen.Confirm -> Screen.Review(current.draft, current.amountText)
-            is Screen.BankMenu -> Screen.Attempt(current.id, fromHistory = false)
             is Screen.Attempt -> if (current.fromHistory) Screen.History else Screen.Home
             else -> Screen.Home
         }
@@ -131,9 +131,7 @@ class PaymentViewModel(private val store: PaymentStore, private val handoff: Han
                 val opened = if (confirm.byPhoneApp) handoff.openDialer() else handoff.callBankMenu(vpa)
                 if (!opened) store.launchFailed(id)
                 screen = if (opened && !confirm.byPhoneApp) {
-                    // The dialog may never pause this app, so there is no return to wait for.
-                    store.settleInterrupted()
-                    Screen.BankMenu(id, vpa, confirm.amountPaise)
+                    Screen.BankMenu(vpa, confirm.amountPaise)
                 } else {
                     Screen.Attempt(id, fromHistory = false)
                 }
@@ -143,20 +141,24 @@ class PaymentViewModel(private val store: PaymentStore, private val handoff: Han
         }
     }
 
+    /** The user is finished with the bank's dialog. What happened there stays unknown. */
+    fun leaveBankMenu() {
+        if (screen !is Screen.BankMenu) return
+        screen = Screen.Home
+        viewModelScope.launch { store.settleInterrupted() }
+    }
+
     fun onResumed() {
         hasInternet = handoff.hasInternet()
-        // An attempt that is just being opened is not an interrupted one.
-        if (isLeaving) return
+        // An attempt that is just being opened, or whose dialog may still be up, is not an interrupted one.
+        if (isLeaving || screen is Screen.BankMenu) return
         viewModelScope.launch {
             store.settleInterrupted()?.let { screen = Screen.Attempt(it, fromHistory = false) }
         }
     }
 
     fun report(id: String, report: UserReport) {
-        viewModelScope.launch {
-            store.report(id, report)
-            if (screen is Screen.BankMenu) back()
-        }
+        viewModelScope.launch { store.report(id, report) }
     }
 
     fun delete(id: String) {

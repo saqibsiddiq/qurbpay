@@ -88,9 +88,15 @@ fun PaymentRow(color: Color, payee: String, status: String, amountPaise: Long, a
     }
 }
 
-/** One payment: what is known about it, and what the user can do. */
+/** One payment: what is known about it, and what the user can do. Notes are added from History, at leisure. */
 @Composable
-fun AttemptScreen(attempt: PaymentAttempt, onReport: (UserReport) -> Unit, onDelete: () -> Unit, onBack: () -> Unit) {
+fun AttemptScreen(
+    attempt: PaymentAttempt,
+    canAddNote: Boolean,
+    onReport: (UserReport) -> Unit,
+    onDelete: () -> Unit,
+    onBack: () -> Unit,
+) {
     var asking by rememberSaveable { mutableStateOf(false) }
     val (dots, color) = attempt.look()
     StatePage(
@@ -101,7 +107,7 @@ fun AttemptScreen(attempt: PaymentAttempt, onReport: (UserReport) -> Unit, onDel
         top = { TopBar(onBack) { IconAction(R.drawable.ic_trash, R.string.delete, { asking = true }) } },
         more = { PaymentFacts(attempt.amountPaise, maskMobileNumbers(attempt.payeeVpa), attempt.createdAtMillis) },
     ) {
-        if (attempt.isOpen()) {
+        if (canAddNote && attempt.isOpen()) {
             TwoButtons(
                 { OtherButton(R.string.not_paid, { onReport(UserReport.SAYS_NOT_PAID) }, it, enabled = attempt.userReport != UserReport.SAYS_NOT_PAID) },
                 { OtherButton(R.string.paid, { onReport(UserReport.SAYS_PAID) }, it, enabled = attempt.userReport != UserReport.SAYS_PAID) },

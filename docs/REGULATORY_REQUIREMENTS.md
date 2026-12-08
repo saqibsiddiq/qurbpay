@@ -108,7 +108,7 @@ Hackathons are another low-cost way to meet banks. No open call for offline paym
 
 ## First contact
 
-The [plan](outreach/PLAN.md), [email](outreach/EMAIL.md) and [technical brief](outreach/BRIEF.md) for NPCI are written. The email was sent on 2026-12-08, and no reply has been received.
+NPCI was asked on 2026-12-08 whether SMS payment from an installed smartphone app is permitted.
 
 ## Conditions before any real payment
 

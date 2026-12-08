@@ -21,9 +21,9 @@ Room stores two tables: `attempt` holds the current state and `state_change` is 
    - One tap is enough. A further screen appears only if calls are not allowed yet, an obvious problem such as airplane mode was seen, the same payment is unresolved, or the user chose the phone app.
    - The dialog cannot be replaced by QurbPay's own screen. Android has no public way to answer a bank menu. Details cannot safely go into the code either: on the standard route, [Android's dialling code](https://android.googlesource.com/platform/frameworks/opt/telephony/+/refs/heads/main/src/java/com/android/internal/telephony/GsmCdmaPhone.java) removes letters, `@` and the decimal point, so ₹12.50 could become ₹1250. The PIN belongs in the bank's dialog in any case.
    - This needs the `CALL_PHONE` permission, which is asked for at that moment. The number is a constant, and nothing from a QR code can reach it.
-   - The attempt becomes UNKNOWN as soon as the call is placed, because the dialog may never pause the app. The details stay on screen behind it.
+   - The details stay on screen behind the dialog until the user taps **Done**, and the attempt then becomes UNKNOWN. If the app is killed first, the payment is shown as unknown on the next start.
 3. If the permission is refused, or the user prefers it, `ACTION_DIAL` fills in `*99#` in the phone app and the user decides whether to call. Returning to QurbPay, or restarting it after it was killed, changes the attempt to UNKNOWN. A failed call never moves to the phone app by itself.
-4. The user may add a note saying they paid or did not. It is stored apart from the state and never shown as a confirmed result.
+4. In History the user may add a note saying they paid or did not. It is stored apart from the state and never shown as a confirmed result.
 5. Starting the same payee and amount again while an earlier attempt has no note shows a warning that must be acknowledged.
 
 The option is not offered above ₹5,000, the [per-payment limit in bank FAQs](https://www.punjabandsind.bank.in/content/faq-nuup), or when the QR has a `tr` reference, because the menu cannot carry it.

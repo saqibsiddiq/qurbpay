@@ -41,7 +41,6 @@ import qurbpay.payment.AmountError
 import qurbpay.payment.PaymentAttempt
 import qurbpay.payment.UpiDraft
 import qurbpay.payment.UpiDraftParser
-import qurbpay.payment.UserReport
 import qurbpay.payment.UssdBanking
 import qurbpay.payment.UssdBlocker
 import qurbpay.payment.checkAmount
@@ -169,16 +168,8 @@ fun ConfirmScreen(
 
 /** Stays behind the bank's dialog, so that the details can be read while typing. */
 @Composable
-fun BankMenuScreen(screen: Screen.BankMenu, onReport: (UserReport) -> Unit, onBack: () -> Unit) {
-    Page(
-        { TopBar(onBack) },
-        actions = {
-            TwoButtons(
-                { OtherButton(R.string.not_paid, { onReport(UserReport.SAYS_NOT_PAID) }, it) },
-                { OtherButton(R.string.paid, { onReport(UserReport.SAYS_PAID) }, it) },
-            )
-        },
-    ) { WhatToType(screen.payeeVpa, screen.amountPaise) }
+fun BankMenuScreen(screen: Screen.BankMenu, onDone: () -> Unit) {
+    Page({ TopBar(onDone) }, actions = { MainButton(R.string.done, onDone) }) { WhatToType(screen.payeeVpa, screen.amountPaise) }
 }
 
 @Composable
