@@ -1,0 +1,48 @@
+name: What does *99*1*3# do on your phone?
+description: A one-minute check for people in India. No app to install and nothing to pay.
+title: "Network report: "
+labels: [network-report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        1. Open your phone app and call `*99*1*3#` from the SIM linked to your bank account.
+        2. Read what appears, then tap **Cancel**. Don't type or send anything.
+        3. Fill in this form. An error is a useful answer too.
+
+        **This form is public.** Never post your PIN, phone number, UPI ID, account digits or a screenshot.
+  - type: dropdown
+    id: network
+    attributes:
+      label: Network
+      options: [Airtel, Vi, BSNL, MTNL, Jio, Other]
+    validations:
+      required: true
+  - type: input
+    id: bank
+    attributes:
+      label: Bank
+      description: Only the name of the bank. Leave it out if you prefer.
+  - type: dropdown
+    id: result
+    attributes:
+      label: What appeared?
+      options:
+        - It asked for a UPI ID
+        - The normal menu
+        - It asked for my bank or to register
+        - An error
+        - Nothing
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: words
+    attributes:
+      label: The message in your own words
+      description: Leave out names and numbers.
+  - type: dropdown
+    id: data
+    attributes:
+      label: Were Wi-Fi and mobile data off?
+      options: ["Yes", "No", "Not sure"]

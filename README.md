@@ -1,8 +1,26 @@
 # QurbPay
 
-QurbPay is an open-source Android project for preparing UPI payments when Wi-Fi and mobile data are unavailable. The current Android app scans a UPI QR code offline or takes a typed UPI ID, checks the amount, and opens the bank's `*99#` menu, where the user pays. The menu is called from inside the app, or from the phone app if the user prefers. It keeps a local history and never reports a payment as successful, because it cannot see the result. A simulated bank for encrypted SMS tests runs on a laptop with synthetic money. The debug build includes a separate simulation app that talks to it through a laptop relay. Real SMS transport and other channels are planned.
+Pay by UPI without internet, through your bank's own `*99#` menu.
 
-Bank-confirmed payments over cellular require an authorised integration. The project has no production integration or certification. No real transactions were executed.
+![Five QurbPay screens: home, scanning, the amount, the bank menu steps and an unknown outcome](docs/images/screens.png)
+
+1. Scan a shop's QR code or type a UPI ID. This works offline.
+2. QurbPay checks the code and the amount, copies the UPI ID and opens the bank menu.
+3. You finish in the bank's own dialog. QurbPay cannot see it, so it never knows your PIN and never claims that a payment succeeded.
+
+The app has no internet access, accounts or tracking. It needs mobile coverage, and it cannot pay codes that carry an order reference.
+
+## Help in one minute
+
+In India, call `*99*1*3#` from your phone app, read what appears and cancel. Then [tell us what you saw](../../issues/new?template=network-report.yml). There is nothing to install or pay. Never post your PIN, phone number or account details.
+
+## Status
+
+This is an experiment by an independent developer, with no approval from or connection to NPCI, RBI or any bank. No payment has been made with it during development. The bank menu has been opened from the app on one phone, with an Airtel SIM. The [known limitations](docs/KNOWN_LIMITATIONS.md) say what is missing.
+
+The project also researches payments by encrypted SMS, using fake money and a simulated bank on a laptop. Real SMS payments would need an authorised partner.
+
+## Documents
 
 - [Feasibility and source evidence](docs/FEASIBILITY.md)
 - [Roadmap, costs and acceptance criteria](docs/ROADMAP.md)
