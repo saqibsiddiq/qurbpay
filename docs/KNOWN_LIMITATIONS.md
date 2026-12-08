@@ -16,7 +16,8 @@
 - Generic UPI intent acceptance for arbitrary merchant QRs remains unverified. Partner reconciliation usually requires its original order/reference.
 - GSPay/PhonePe's results apply to supported devices and their integration. The applicable authorised Android service contract remains outstanding.
 - Programmatic SMS requires a compatible install and permissions. Physical trials need a second controlled endpoint and SMS-capable plans.
-- The simulation has run between the S23 and the laptop over ADB only. Real SMS size, delay and filtering are untested.
+- One simulated payment has crossed a real SMS network, on Airtel with good signal. This says little about reliability, other operators or filtering at volume.
+- With Wi-Fi or mobile data on, the messaging app may send RCS chat instead of SMS.
 - The phone asks the simulated bank for status only when the user taps the button, and receives replies only while the simulation screen is open.
 - The simulated bank decides immediately and never reports a pending payment.
 - BHIM refuses to run while Developer options are on, so it cannot be used on a phone set up for development.

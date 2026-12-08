@@ -149,7 +149,11 @@ Use fixture codes and do not enter a UPI PIN.
 | --- | --- |
 | Relay tests | Passed on 2026-12-08 with a fake phone: both directions cross the network, one message at a time, late and unsent messages, inbox parsing, and refusal of unexpected text in shell commands. |
 | First attempt on 2026-12-08 | No SMS left the phone. With Wi-Fi on, the relay opened Google Messages, but the phone's SMS storage held no simulation text, sent or received. The cause is not confirmed: either Send was not tapped or the message went as RCS chat. The relay gave no explanation and 17 messages queued up from repeated questions. The relay now reports whether each text was sent as SMS, and the app allows one question every 2 minutes. |
-| Real SMS through Airtel | **Not yet tested.** Record for each text: arrived or lost, unchanged or altered, time in the network, and whether it was charged. The relay prints the first three. |
+| Real SMS through Airtel, 2026-12-08 13:14 | Passed once. A fake payment of ₹200 crossed the network as SMS from the S23 to its own number, the bank accepted it, and the reply came back the same way. Phone and bank agree and the books balance. |
+| Texts in that run | 2 sent, 2 arrived, both unchanged. Request: 102 characters, about 1 second in the network. Reply: 107 characters, about 2 seconds. The network timestamp has a resolution of 1 second. |
+| Time for the user | 107 seconds from starting the payment to seeing the result, mostly spent on tapping Send. |
+| Conditions | Mobile data off, **Wi-Fi on** because the relay used wireless ADB. Android's SMS storage confirms that both messages were SMS and not RCS. |
+| Wi-Fi and mobile data both off, weak signal, loss over real SMS, charges | **Not yet tested.** The first needs a USB data cable. |
 
 ## Expected results and coverage to implement
 
