@@ -23,7 +23,7 @@ The debug build installs a second icon, **QurbPay Demo**. It has its own databas
 go run ./relay -enrol data/enrolment-s23.json
 ```
 
-`-enrol` installs the keys and erases the phone's earlier fake payments, so leave it out next time. Add `-loss 0.3 -duplicate 0.3 -delay 10s` to imitate a bad network. Scan the shops in [demo-codes.html](fixtures/demo-codes.html) to try the whole flow.
+`-enrol` installs the keys and erases the phone's earlier fake payments, so leave it out next time. A phone that ADB lists twice is recognised as one. With several phones, add `-serial`. Add `-loss 0.3 -duplicate 0.3 -delay 10s` to imitate a bad network. Scan the shops in [demo-codes.html](fixtures/demo-codes.html) to try the whole flow.
 
 The app writes each encrypted message to its private storage. The relay moves it to the bank and puts the reply back, using ADB's access to debug builds. The app therefore needs no internet or SMS permission. Any phone network between the two is only imitated.
 

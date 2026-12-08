@@ -90,6 +90,76 @@ func (p phone) adb(ctx context.Context, stdin []byte, command string) ([]byte, e
 	return out, nil
 }
 
+// connected returns the serials of usable devices in the output of "adb devices".
+func connected(list string) []string {
+	var serials []string
+	for line := range strings.Lines(list) {
+		if f := strings.Fields(line); len(f) == 2 && f[1] == "device" {
+			serials = append(serials, f[0])
+		}
+	}
+	return serials
+}
+
+// choose picks a connection. One phone can be listed twice over wireless debugging, by address and by name.
+// The name is preferred, because the port in the address changes. Different phones are never chosen between.
+func choose(serials []string, identity func(serial string) (string, error)) (string, error) {
+	if len(serials) == 0 {
+		return "", errors.New("no phone is connected; check wireless debugging and \"adb devices\"")
+	}
+	best := serials[0]
+	if len(serials) == 1 {
+		return best, nil
+	}
+	var first string
+	for i, serial := range serials {
+		id, err := identity(serial)
+		if err != nil {
+			return "", err
+		}
+		if i == 0 {
+			first = id
+		}
+		if id == "" || id != first {
+			return "", fmt.Errorf("several phones are connected; add -serial with one of: %s", strings.Join(serials, ", "))
+		}
+		if _, _, err := net.SplitHostPort(serial); err != nil {
+			best = serial
+		}
+	}
+	return best, nil
+}
+
+func findPhone(ctx context.Context) (string, error) {
+	list, err := exec.CommandContext(ctx, "adb", "devices").Output()
+	if err != nil {
+		return "", fmt.Errorf("adb: %w", err)
+	}
+	return choose(connected(string(list)), func(serial string) (string, error) {
+		out, err := phone{serial: serial}.adb(ctx, nil, "getprop ro.serialno")
+		return strings.TrimSpace(string(out)), err
+	})
+}
+
+// changes logs an error only when it differs from the one before, and says when it is over.
+type changes struct{ last string }
+
+func (c *changes) report(err error) {
+	text := ""
+	if err != nil {
+		text = err.Error()
+	}
+	if text == c.last {
+		return
+	}
+	c.last = text
+	if err != nil {
+		log.Printf("%v; still trying", err)
+	} else {
+		log.Print("working again")
+	}
+}
+
 // collect removes and returns waiting messages, oldest first. Like an SMS, a message is lost if the relay stops right after this.
 func (p phone) collect(ctx context.Context) ([]string, error) {
 	list, err := p.run(ctx, nil, fmt.Sprintf("mkdir -p files/%s/outbox files/%s/inbox && ls -tr files/%s/outbox", p.dir, p.dir, p.dir))
@@ -173,7 +243,7 @@ func main() {
 func run(ctx context.Context) error {
 	var p phone
 	var n network
-	flag.StringVar(&p.serial, "serial", "", "ADB device, needed if several are connected")
+	flag.StringVar(&p.serial, "serial", "", "ADB device, needed if several phones are connected")
 	flag.StringVar(&p.app, "app", "org.qurbpay.app.debug", "application ID of the debug build")
 	flag.StringVar(&p.dir, "dir", "simulation", "folder inside the app's files")
 	flag.Float64Var(&n.loss, "loss", 0, "share of messages to lose, from 0 to 1")
@@ -196,6 +266,11 @@ func run(ctx context.Context) error {
 	token, err := os.ReadFile(filepath.Join(*data, "gateway-token"))
 	if err != nil {
 		return fmt.Errorf("start the simulated bank first: %w", err)
+	}
+	if p.serial == "" {
+		if p.serial, err = findPhone(ctx); err != nil {
+			return err
+		}
 	}
 	b := bankClient{*address, strings.TrimSpace(string(token))}
 	var number string
@@ -239,14 +314,13 @@ func run(ctx context.Context) error {
 func relay(ctx context.Context, p phone, b bankClient, n network) error {
 	var wg sync.WaitGroup
 	defer wg.Wait()
+	var problems changes
 	for {
 		texts, err := p.collect(ctx)
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		if err != nil {
-			log.Print(err)
-		}
+		problems.report(err)
 		for _, text := range texts {
 			copies := n.carry(ctx, &wg, func() {
 				reply, err := b.ask(ctx, text)

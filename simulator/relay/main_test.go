@@ -49,3 +49,35 @@ func TestFolderNamesCannotLeaveTheAppFiles(t *testing.T) {
 		}
 	}
 }
+
+func TestOnePhoneListedTwiceIsChosenByName(t *testing.T) {
+	const address, name = "192.0.2.1:40259", "adb-TEST-abc._adb-tls-connect._tcp"
+	list := "List of devices attached\n" + address + "\tdevice\n" + name + "\tdevice\nother\tunauthorized\nthird\toffline\n\n"
+	serials := connected(list)
+	if len(serials) != 2 {
+		t.Fatalf("usable devices: %q", serials)
+	}
+	same := func(string) (string, error) { return "TEST", nil }
+	for _, order := range [][]string{{address, name}, {name, address}} {
+		if got, err := choose(order, same); err != nil || got != name {
+			t.Errorf("chose %q, %v", got, err)
+		}
+	}
+	if got, err := choose([]string{address}, nil); err != nil || got != address {
+		t.Errorf("single device: %q, %v", got, err)
+	}
+}
+
+func TestRelayNeverGuessesBetweenPhones(t *testing.T) {
+	for what, identity := range map[string]func(string) (string, error){
+		"different phones": func(s string) (string, error) { return s, nil },
+		"unknown identity": func(string) (string, error) { return "", nil },
+	} {
+		if got, err := choose([]string{"a", "b"}, identity); err == nil {
+			t.Errorf("%s: chose %q", what, got)
+		}
+	}
+	if _, err := choose(nil, nil); err == nil {
+		t.Error("no phone was accepted")
+	}
+}
