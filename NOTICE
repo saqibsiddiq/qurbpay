@@ -2,3 +2,6 @@ QurbPay
 Copyright 2026 The QurbPay contributors
 
 QurbPay is an independent project. It is not affiliated with or endorsed by NPCI, RBI or any bank.
+
+The Android app bundles the Inter typeface (SIL Open Font License 1.1) and Phosphor Icons (MIT License).
+Their licences are in app/src/main/assets/licenses.

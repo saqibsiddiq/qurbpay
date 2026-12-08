@@ -274,7 +274,7 @@ func (r *smsRelay) run(ctx context.Context) error {
 	if err := r.start(ctx); err != nil {
 		return err
 	}
-	log.Print("ready, send a fake payment in QurbPay Simulation; press Ctrl+C here to stop")
+	log.Print("ready, send a fake payment in QurbPay Demo; press Ctrl+C here to stop")
 	for {
 		if err := r.step(ctx); err != nil && ctx.Err() == nil {
 			log.Print(err)

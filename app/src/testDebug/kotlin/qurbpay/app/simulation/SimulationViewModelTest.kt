@@ -31,6 +31,7 @@ class SimulationViewModelTest {
 
     @Test
     fun scannedCodeLeadsToOnePayment() {
+        viewModel.scan()
         viewModel.onQrText("upi://pay?pa=shop@sandbox&pn=Demo%20Tea%20Stall&am=20")
         viewModel.onAmountEntered("")
         assertEquals(2000L, (viewModel.screen as SimScreen.Confirm).amountPaise)
@@ -54,6 +55,7 @@ class SimulationViewModelTest {
 
     @Test
     fun amountMustFitTheMessage() {
+        viewModel.scan()
         viewModel.onQrText("upi://pay?pa=shop@sandbox")
         viewModel.onAmountEntered("42949672.96")
         assertEquals(SimScreen.Rejected(R.string.sim_too_much), viewModel.screen)

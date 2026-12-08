@@ -188,24 +188,25 @@ Observed 2026-12-08.
 | Option names in the Hindi `*99#` menu | **Not yet tested.** |
 | Layout on the S23 | **Not yet tested.** On Android 13 and later: Settings → Apps → QurbPay → Language. |
 
-## Actual results for build 0.6.0 (new look and joined demo flow)
+## Actual results for build 0.7.0 (QurbSpace design and joined demo flow)
 
-Observed 2026-12-08 on the laptop.
+Observed 2026-12-08 on the laptop. Build 0.6.0 had a different design, which the owner rejected. It was never installed.
 
 | Check | Observation |
 | --- | --- |
-| JVM tests | 59 of 59 passed. New ones cover the simulation flow from scan to one payment, refusal of addresses outside the sandbox, and limited questions. |
-| Screens drawn on the laptop | 36 pictures of 19 screens with Robolectric: the real app in English and light, Hindi and dark, and five screens in Hindi with text at 160% on a small phone. Inspected by eye. This moved the double-payment warning above the instructions. The camera picture is a placeholder. |
-| Lint and release build | Passed. The release APK has no trace of the simulation, and its permissions are unchanged. It was not run. |
-| On the S23 | **Not yet tested.** The phone was not reachable after the build. Repeat the relay test and the checks below. |
+| JVM tests | 59 of 59 passed. They cover the demo flow from scan to one payment, refusal of addresses outside the sandbox, and limited questions. |
+| Screens drawn on the laptop | 56 pictures of 31 screens and sheets: the real app in English and light, Hindi and dark, and five screens in Hindi with text at 160% on a small phone. Most were inspected by eye. This found an amount that was not centred and a Hindi word that broke in two, both fixed. The camera picture is a placeholder. |
+| Lint and release build | Passed. The release APK has no trace of the demo, and its permissions are unchanged. It was not run. |
+| New Hindi texts | **Not yet reviewed by a person.** |
+| On the S23 | **Not yet tested.** |
 
-### Demo flow to run
+### Check to run on the S23
 
-1. Start the bank and the relay, open **QurbPay Simulation** and [the demo codes](fixtures/demo-codes.html).
-2. Scan **Demo Tea Stall**, enter 20, and send. The result appears on the same screen.
+1. Start the bank and the relay, open **QurbPay Demo** and [the demo codes](fixtures/demo-codes.html).
+2. Scan **Demo Tea Stall**, enter 20 and send. A green light travels round the mark until the result appears.
 3. Scan **Demo Bookshop**. The amount is fixed at ₹45.
 4. Scan **Not a sandbox address**. It is refused before an amount can be entered.
-5. Open the normal QurbPay. Check scanning, History and one payment up to the phone app.
+5. Open the normal QurbPay. Scan test code 1 and go up to the phone app without calling. On return, Home shows that 1 payment needs checking.
 
 ## Expected results and coverage to implement
 

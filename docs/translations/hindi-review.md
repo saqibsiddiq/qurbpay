@@ -1,6 +1,6 @@
 # Hindi review
 
-Written by an AI assistant and approved by the project's developer. Included in release builds since version 0.5.0.
+Written by an AI assistant and approved by the project's developer. Included in release builds since version 0.5.0. Version 0.7.0 has texts that still await review.
 
 For the reviewer: people will read this while paying, perhaps in a hurry. Please check that each text is correct, natural and impossible to misread. Simple words are better than formal ones.
 
@@ -13,6 +13,29 @@ Pre-checked on 2026-12-08 with a second AI assistant. This is not the human revi
 - "कम से कम रकम से कम" for less than the minimum. It repeats itself and is hard to read.
 
 Still open, to be answered by testing: does the \*99# menu show "Send Money" in English when the user has chosen Hindi? If not, the step must name the Hindi option too.
+
+## Awaiting review, version 0.7.0
+
+The redesign uses far fewer words. These texts are new or shortened and **have not been checked by a person yet**. Do not release the app until they are.
+
+| English | Hindi | Where |
+| --- | --- | --- |
+| Ask the shop to confirm the UPI ID | दुकानदार से पूछ लें कि UPI ID यही है या नहीं | Shortened from a reviewed sentence |
+| Not verified | जाँचा नहीं गया | Shortened from a reviewed sentence |
+| Check your bank before trying again | दोबारा कोशिश करने से पहले अपने बैंक में जाँच लें | Shortened from a reviewed sentence |
+| Your bank has not confirmed it | बैंक ने इसकी पुष्टि नहीं की है | Shortened from a reviewed sentence |
+| Check the name before you enter your UPI PIN | अपना UPI PIN डालने से पहले नाम जाँच लें | Shortened from a reviewed sentence |
+| Paid | पैसे दे दिए | Shortened from a reviewed sentence |
+| Not paid | पैसे नहीं दिए | Shortened from a reviewed sentence |
+| Ready | तैयार | New |
+| 1 to check | 1 की जाँच बाकी | New |
+| No connection | कनेक्शन नहीं है | New |
+| No internet | इंटरनेट नहीं है | New |
+| Scan | स्कैन करें | New |
+| Details | जानकारी | New |
+| Help | मदद | New |
+
+Some texts below are no longer used in the app. The reviewed wording of the others is unchanged.
 
 ## Check these first
 

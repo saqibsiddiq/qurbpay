@@ -1,53 +1,52 @@
 package qurbpay.app.simulation
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import qurbpay.app.Detail
+import qurbpay.app.Attention
+import qurbpay.app.Chip
 import qurbpay.app.EnterVpaScreen
-import qurbpay.app.MainButton
-import qurbpay.app.MessageScreen
-import qurbpay.app.Notice
+import qurbpay.app.Environment
+import qurbpay.app.EnvironmentBackground
+import qurbpay.app.HomeScreen
+import qurbpay.app.HomeState
+import qurbpay.app.Look
 import qurbpay.app.NumberedSteps
-import qurbpay.app.Page
-import qurbpay.app.Panel
 import qurbpay.app.PaymentRow
+import qurbpay.app.PrimaryButton
+import qurbpay.app.Qurb
 import qurbpay.app.R
 import qurbpay.app.ReviewScreen
 import qurbpay.app.ScanScreen
 import qurbpay.app.Screen
-import qurbpay.app.StatusPanel
-import qurbpay.app.Tone
+import qurbpay.app.SecondaryButton
+import qurbpay.app.Sheet
+import qurbpay.app.StatePage
+import qurbpay.app.StepPage
 import qurbpay.app.TopBar
 import qurbpay.app.formatTime
 import qurbpay.payment.PaymentState
@@ -62,170 +61,140 @@ fun SimulationApp(viewModel: SimulationViewModel) {
             NotLinkedScreen()
             return@SimulationFrame
         }
-        BackHandler(enabled = viewModel.screen != SimScreen.Scan, onBack = viewModel::back)
+        BackHandler(enabled = viewModel.screen != SimScreen.Home, onBack = viewModel::back)
         when (val screen = viewModel.screen) {
-            SimScreen.Scan -> ScanScreen(viewModel::onQrText, viewModel::enterVpa, viewModel::showHistory)
-            SimScreen.EnterVpa -> EnterVpaScreen(viewModel::review, viewModel::back)
-            is SimScreen.Rejected -> MessageScreen(
-                title = stringResource(R.string.rejected_title),
-                message = stringResource(screen.message),
-                action = stringResource(R.string.scan_again),
-                onAction = viewModel::scan,
-                tone = Tone.REFUSED,
+            SimScreen.Home -> HomeScreen(
+                HomeState(toCheck = payments.count { it.state == PaymentState.UNKNOWN }),
+                viewModel::scan,
+                viewModel::enterVpa,
+                viewModel::showHistory,
             )
-            is SimScreen.Review ->
-                ReviewScreen(Screen.Review(screen.draft, screen.amountText), viewModel::onAmountEntered, viewModel::scan)
+            SimScreen.Scan -> ScanScreen(viewModel::onQrText, viewModel::back)
+            SimScreen.EnterVpa -> EnterVpaScreen(viewModel::review, viewModel::back)
+            is SimScreen.Rejected -> StatePage(
+                Look.ERROR,
+                R.drawable.mark_x,
+                stringResource(R.string.rejected_title),
+                stringResource(screen.message),
+                top = { TopBar(viewModel::back) },
+            ) { PrimaryButton(R.string.scan_again, viewModel::scan, icon = R.drawable.ic_qr_code) }
+            is SimScreen.Review -> ReviewScreen(Screen.Review(screen.draft, screen.amountText), viewModel::onAmountEntered, viewModel::back)
             is SimScreen.Confirm -> SimConfirmScreen(screen, viewModel::send, viewModel::back)
-            SimScreen.History -> SimHistoryScreen(payments, viewModel::showPayment, viewModel::scan)
+            SimScreen.History -> SimHistoryScreen(payments, viewModel.now, viewModel::showPayment, viewModel::back)
             is SimScreen.Payment -> payments.find { it.txn == screen.txn }?.let { payment ->
-                SimPaymentScreen(payment, viewModel.mayAsk(payment), { viewModel.askStatus(payment) }, viewModel::back)
+                SimPaymentScreen(payment, viewModel.now, viewModel.mayAsk(payment), { viewModel.askStatus(payment) }, viewModel::back)
             }
         }
     }
 }
 
-/** Every simulation screen sits under this band, including in screenshots and videos. */
+/** The same app in amber light, with a chip that never leaves the screen, screenshots and videos included. */
 @Composable
 fun SimulationFrame(content: @Composable () -> Unit) {
-    Surface(Modifier.fillMaxSize()) {
-        Column {
-            Text(
-                stringResource(R.string.sim_band),
-                Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.primary)
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                color = MaterialTheme.colorScheme.onPrimary,
-                style = MaterialTheme.typography.labelLarge,
-                textAlign = TextAlign.Center,
-            )
-            Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.statusBars)) { content() }
-        }
+    EnvironmentBackground(Environment.DEMO) {
+        content()
+        Chip(
+            stringResource(R.string.sim_chip),
+            Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = 11.dp),
+            icon = R.drawable.ic_flask,
+            look = Look.ATTENTION,
+        )
     }
 }
 
 @Composable
 fun NotLinkedScreen() {
-    Column(
-        Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-    ) {
-        Text(stringResource(R.string.sim_not_linked_title), style = MaterialTheme.typography.headlineSmall)
-        Text(stringResource(R.string.sim_not_enrolled))
-    }
+    StatePage(Look.NEUTRAL, R.drawable.mark_wifi_slash, stringResource(R.string.sim_not_linked), stringResource(R.string.sim_not_linked_line)) { }
 }
 
 @Composable
 fun SimConfirmScreen(screen: SimScreen.Confirm, onSend: () -> Unit, onBack: () -> Unit) {
-    Page(R.string.sim_confirm_title, onBack, actions = { MainButton(R.string.sim_send, onSend) }) {
-        Panel {
-            Detail(R.string.label_amount, formatRupees(screen.amountPaise), style = MaterialTheme.typography.displaySmall)
-            Detail(R.string.label_vpa, screen.draft.payeeVpa, style = MaterialTheme.typography.titleLarge)
-            screen.draft.payeeName?.let { Detail(R.string.label_name, it) }
+    var showHelp by rememberSaveable { mutableStateOf(false) }
+    StepPage(
+        onBack,
+        onInfo = { showHelp = true },
+        actions = { PrimaryButton(R.string.sim_send, onSend, icon = R.drawable.ic_paper_plane_tilt) },
+    ) {
+        Text(formatRupees(screen.amountPaise), style = Qurb.amount, textAlign = TextAlign.Center)
+        Text(screen.draft.payeeVpa, Modifier.padding(top = 6.dp), style = Qurb.section, textAlign = TextAlign.Center)
+        Row(
+            Modifier.padding(top = 32.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            listOf(R.string.sim_path_phone, R.string.sim_path_sms, R.string.sim_path_bank).forEachIndexed { index, step ->
+                if (index > 0) Icon(painterResource(R.drawable.ic_caret_right), contentDescription = null, Modifier.size(16.dp), tint = Qurb.colors.text3)
+                Chip(stringResource(step))
+            }
         }
-        Panel {
-            Text(stringResource(R.string.sim_how_title), style = MaterialTheme.typography.titleMedium)
-            NumberedSteps(stringResource(R.string.sim_how_steps))
-        }
-        Notice(stringResource(R.string.sim_no_pin))
+        Text(stringResource(R.string.sim_no_pin), Modifier.padding(top = 14.dp), style = Qurb.quiet, color = Qurb.colors.text2, textAlign = TextAlign.Center)
     }
+    if (showHelp) Sheet({ showHelp = false }) { SimulationHelp() }
 }
 
 @Composable
-fun SimHistoryScreen(payments: List<SimPaymentRow>, onOpen: (String) -> Unit, onScan: () -> Unit) {
+fun SimulationHelp() {
+    Text(stringResource(R.string.sim_help_title), style = Qurb.title)
+    NumberedSteps(stringResource(R.string.sim_help_steps))
+    Text(stringResource(R.string.sim_help_more), style = Qurb.quiet, color = Qurb.colors.text2)
+}
+
+@Composable
+fun SimHistoryScreen(payments: List<SimPaymentRow>, now: Long, onOpen: (String) -> Unit, onBack: () -> Unit) {
     if (payments.isEmpty()) {
-        MessageScreen(
-            title = stringResource(R.string.history),
-            message = stringResource(R.string.sim_history_empty),
-            action = stringResource(R.string.scan_a_code),
-            onAction = onScan,
-        )
+        StatePage(
+            Look.NEUTRAL,
+            R.drawable.mark_qr_code,
+            stringResource(R.string.history),
+            stringResource(R.string.sim_history_empty),
+            top = { TopBar(onBack) },
+        ) { PrimaryButton(R.string.done, onBack) }
         return
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        TopBar(R.string.history, onScan)
+        TopBar(onBack)
         LazyColumn {
             items(payments, key = SimPaymentRow::txn) { payment ->
-                PaymentRow(
-                    payment.state.tone(),
-                    payment.payee,
-                    payment.amountPaise,
-                    stringResource(payment.state.label()),
-                    payment.issuedAt * 1000,
-                    onClick = { onOpen(payment.txn) },
-                )
+                val shown = payment.shown(now)
+                PaymentRow(shown.look, shown.icon, payment.payee, stringResource(shown.words), payment.amountPaise, payment.issuedAt * 1000) {
+                    onOpen(payment.txn)
+                }
             }
         }
     }
 }
 
 @Composable
-fun SimPaymentScreen(payment: SimPaymentRow, mayAsk: Boolean, onAsk: () -> Unit, onDone: () -> Unit) {
-    Page(R.string.sim_payment_title, onDone, actions = { MainButton(R.string.done, onDone) }) {
-        StatusPanel(
-            payment.state.tone(),
-            stringResource(payment.state.label()),
-            stringResource(payment.state.explanation()),
-        )
-        if (payment.contradicted) Notice(stringResource(R.string.sim_contradiction))
-        Panel {
-            Progress(R.string.sim_progress_saved, isDone = true)
-            Progress(R.string.sim_progress_message, isDone = true)
-            Progress(
-                if (payment.state == PaymentState.UNKNOWN) R.string.sim_progress_waiting else R.string.sim_progress_answered,
-                isDone = payment.state != PaymentState.UNKNOWN,
-            )
-        }
-        Panel {
-            Detail(R.string.label_amount, formatRupees(payment.amountPaise), style = MaterialTheme.typography.displaySmall)
-            Detail(R.string.label_vpa, payment.payee)
-            Detail(R.string.label_started, formatTime(payment.issuedAt * 1000))
-            Detail(R.string.sim_expires, formatTime(payment.expiresAt * 1000))
-        }
-        if (payment.state == PaymentState.UNKNOWN || payment.state == PaymentState.SUCCESS) {
-            OutlinedButton(
-                onAsk,
-                Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                enabled = mayAsk,
-                shape = MaterialTheme.shapes.medium,
-            ) {
-                Text(stringResource(if (mayAsk) R.string.sim_ask else R.string.sim_ask_later), textAlign = TextAlign.Center)
-            }
-        }
+fun SimPaymentScreen(payment: SimPaymentRow, now: Long, mayAsk: Boolean, onAsk: () -> Unit, onBack: () -> Unit) {
+    val shown = payment.shown(now)
+    StatePage(
+        shown.look,
+        shown.icon,
+        stringResource(shown.words),
+        shown.line?.let { stringResource(it) },
+        top = { TopBar(onBack) },
+        below = {
+            Text(formatRupees(payment.amountPaise), Modifier.padding(top = 32.dp), style = Qurb.title)
+            Text(payment.payee, Modifier.padding(top = 2.dp), color = Qurb.colors.text2)
+            Text(formatTime(payment.issuedAt * 1000), Modifier.padding(top = 2.dp), style = Qurb.meta, color = Qurb.colors.text3)
+            if (payment.contradicted) Box(Modifier.padding(top = 20.dp)) { Attention(stringResource(R.string.sim_contradiction)) }
+        },
+    ) {
+        if (mayAsk && payment.state == PaymentState.UNKNOWN) SecondaryButton(R.string.sim_ask, onAsk)
+        PrimaryButton(R.string.done, onBack)
     }
 }
 
-/** A filled dot is something the phone knows. A hollow one is still open. */
-@Composable
-private fun Progress(@StringRes text: Int, isDone: Boolean) {
-    Row(Modifier.semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(14.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
-            if (!isDone) Box(Modifier.size(9.dp).background(MaterialTheme.colorScheme.surfaceContainerLow, CircleShape))
-        }
-        Text(stringResource(text), Modifier.padding(start = 14.dp))
+private class Shown(val look: Look, @param:DrawableRes val icon: Int, @param:StringRes val words: Int, @param:StringRes val line: Int? = null)
+
+/** The light travels only while the message can still be accepted. After that, silence is something to look into. */
+private fun SimPaymentRow.shown(now: Long): Shown = when (state) {
+    PaymentState.SUCCESS -> Shown(Look.HEALTHY, R.drawable.mark_check, R.string.sim_success, R.string.sim_success_line)
+    PaymentState.FAILED, PaymentState.CANCELLED -> Shown(Look.ERROR, R.drawable.mark_x, R.string.sim_failed, R.string.sim_failed_line)
+    PaymentState.REVERSED -> Shown(Look.NEUTRAL, R.drawable.mark_arrow_counter_clockwise, R.string.sim_reversed)
+    else -> if (now <= expiresAt) {
+        Shown(Look.MOVING, R.drawable.mark_paper_plane_tilt, R.string.sim_waiting)
+    } else {
+        Shown(Look.ATTENTION, R.drawable.mark_question, R.string.sim_no_answer, R.string.sim_no_answer_line)
     }
-}
-
-private fun PaymentState.tone(): Tone = when (this) {
-    PaymentState.SUCCESS -> Tone.CONFIRMED
-    PaymentState.FAILED, PaymentState.CANCELLED -> Tone.REFUSED
-    PaymentState.REVERSED -> Tone.RETURNED
-    else -> Tone.UNCERTAIN
-}
-
-@StringRes
-private fun PaymentState.label(): Int = when (this) {
-    PaymentState.SUCCESS -> R.string.sim_success
-    PaymentState.FAILED, PaymentState.CANCELLED -> R.string.sim_failed
-    PaymentState.REVERSED -> R.string.sim_reversed
-    else -> R.string.sim_waiting
-}
-
-@StringRes
-private fun PaymentState.explanation(): Int = when (this) {
-    PaymentState.SUCCESS -> R.string.sim_success_explained
-    PaymentState.FAILED, PaymentState.CANCELLED -> R.string.sim_failed_explained
-    PaymentState.REVERSED -> R.string.sim_reversed_explained
-    else -> R.string.sim_waiting_explained
 }

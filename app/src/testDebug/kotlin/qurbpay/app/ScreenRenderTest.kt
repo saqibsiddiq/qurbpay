@@ -10,11 +10,11 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import java.io.File
+import java.time.Duration
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,7 +31,7 @@ import qurbpay.app.simulation.SimPaymentRow
 import qurbpay.app.simulation.SimPaymentScreen
 import qurbpay.app.simulation.SimScreen
 import qurbpay.app.simulation.SimulationFrame
-import qurbpay.app.simulation.SimulationTheme
+import qurbpay.app.simulation.SimulationHelp
 import qurbpay.payment.Channel
 import qurbpay.payment.DraftResult
 import qurbpay.payment.PaymentAttempt
@@ -72,29 +72,42 @@ class ScreenRenderTest {
     }
 
     private val realScreens: Map<String, @Composable () -> Unit> = mapOf(
-        "scan" to { ScanScreen({}, {}, {}, fakeCamera) },
+        "home" to { HomeScreen(HomeState(), {}, {}, {}) },
+        "home-offline" to { HomeScreen(HomeState(hasInternet = false), {}, {}, {}) },
+        "home-check" to { HomeScreen(HomeState(toCheck = 1, hasInternet = false), {}, {}, {}) },
+        "home-nothing" to { HomeScreen(HomeState(hasInternet = false, canCall = false), {}, {}, {}) },
+        "scan" to { ScanScreen({}, {}, fakeCamera) },
         "enter" to { EnterVpaScreen({}, {}) },
         "review-open" to { ReviewScreen(Screen.Review(draft("")), {}, {}) },
         "review-typed" to { ReviewScreen(Screen.Review(draft(""), "120.50"), {}, {}) },
         "review-fixed" to { ReviewScreen(Screen.Review(draft("&am=120.50&tr=ORDER-17&tn=Two teas&sign=x")), {}, {}) },
-        "pay-offline" to { ConfirmScreen(confirm(), {}, {}) },
-        "pay-again" to { ConfirmScreen(confirm(earlier = history[0]), {}, {}) },
-        "pay-blocked" to { ConfirmScreen(confirm("&tr=1", internet = true, blocker = UssdBlocker.HAS_REFERENCE), {}, {}) },
+        "pay" to { ConfirmScreen(confirm(), null, {}, {}, {}) },
+        "pay-online" to { ConfirmScreen(confirm(internet = true), null, {}, {}, {}) },
+        "pay-again" to { ConfirmScreen(confirm(earlier = history[0]), null, {}, {}, {}) },
+        "pay-blocked" to { ConfirmScreen(confirm("&tr=1", blocker = UssdBlocker.HAS_REFERENCE), null, {}, {}, {}) },
+        "help" to { SheetContent { PaymentHelp() } },
+        "details" to { SheetContent { CodeDetails(draft("&tr=ORDER-17&tn=Two teas&sign=x")) } },
         "history" to { HistoryScreen(history, {}, {}, {}) },
         "history-empty" to { HistoryScreen(emptyList(), {}, {}, {}) },
-        "outcome-unknown" to { AttemptScreen(history[0], {}, {}, {}) },
+        "outcome" to { AttemptScreen(history[0], {}, {}, {}) },
         "outcome-note" to { AttemptScreen(history[1], {}, {}, {}) },
+        "delete" to { DeleteQuestion(R.string.delete_one_question, true, {}, {}) },
     )
 
     private val simulationScreens: Map<String, @Composable () -> Unit> = mapOf(
         "sim-unlinked" to { NotLinkedScreen() },
-        "sim-scan" to { ScanScreen({}, {}, {}, fakeCamera) },
+        "sim-home" to { HomeScreen(HomeState(), {}, {}, {}) },
+        "sim-scan" to { ScanScreen({}, {}, fakeCamera) },
+        "sim-review" to { ReviewScreen(Screen.Review(draft(""), "20"), {}, {}) },
         "sim-confirm" to { SimConfirmScreen(SimScreen.Confirm(draft(""), "120.50", 120_50), {}, {}) },
-        "sim-waiting" to { SimPaymentScreen(simPayment(PaymentState.UNKNOWN), false, {}, {}) },
-        "sim-success" to { SimPaymentScreen(simPayment(PaymentState.SUCCESS), true, {}, {}) },
-        "sim-failed" to { SimPaymentScreen(simPayment(PaymentState.FAILED), true, {}, {}) },
+        "sim-help" to { SheetContent { SimulationHelp() } },
+        "sim-waiting" to { SimPaymentScreen(simPayment(PaymentState.UNKNOWN), time / 1000, false, {}, {}) },
+        "sim-late" to { SimPaymentScreen(simPayment(PaymentState.UNKNOWN), time / 1000 + 601, true, {}, {}) },
+        "sim-success" to { SimPaymentScreen(simPayment(PaymentState.SUCCESS), time / 1000, true, {}, {}) },
+        "sim-failed" to { SimPaymentScreen(simPayment(PaymentState.FAILED), time / 1000, true, {}, {}) },
         "sim-history" to {
-            SimHistoryScreen(listOf(PaymentState.SUCCESS, PaymentState.FAILED, PaymentState.REVERSED, PaymentState.UNKNOWN).map(::simPayment), {}, {})
+            val states = listOf(PaymentState.SUCCESS, PaymentState.FAILED, PaymentState.REVERSED, PaymentState.UNKNOWN)
+            SimHistoryScreen(states.map(::simPayment), time / 1000, {}, {})
         },
     )
 
@@ -105,7 +118,8 @@ class ScreenRenderTest {
         Robolectric.buildActivity(ComponentActivity::class.java).use { controller ->
             val activity = controller.setup().get()
             activity.setContent { content() }
-            shadowOf(Looper.getMainLooper()).idle()
+            // Not idle(): the travelling light never finishes.
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(300))
             val view = activity.findViewById<View>(android.R.id.content)
             assertTrue("$name has no size", view.width > 0 && view.height > 0)
             val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
@@ -121,7 +135,7 @@ class ScreenRenderTest {
     fun realAppInBothLanguagesAndThemes() {
         for ((suffix, qualifiers) in listOf("en" to "en-w384dp-h832dp-notnight-xhdpi", "hi-dark" to "hi-w384dp-h832dp-night-xhdpi")) {
             for ((name, content) in realScreens) {
-                draw("$name-$suffix", qualifiers) { QurbPayTheme { Surface(Modifier.fillMaxSize()) { content() } } }
+                draw("$name-$suffix", qualifiers) { QurbPayTheme { EnvironmentBackground { content() } } }
             }
         }
     }
@@ -130,15 +144,15 @@ class ScreenRenderTest {
     @Config(qualifiers = "en")
     fun largeTextOnASmallPhone() {
         RuntimeEnvironment.setFontScale(1.6f)
-        for (name in listOf("scan", "review-open", "pay-again", "history", "outcome-unknown")) {
-            draw("$name-large", "hi-w340dp-h680dp-notnight-xhdpi") { QurbPayTheme { Surface(Modifier.fillMaxSize()) { realScreens.getValue(name)() } } }
+        for (name in listOf("home-check", "review-typed", "pay-again", "history", "outcome")) {
+            draw("$name-large", "hi-w340dp-h680dp-notnight-xhdpi") { QurbPayTheme { EnvironmentBackground { realScreens.getValue(name)() } } }
         }
     }
 
     @Test
     fun simulation() {
         for ((name, content) in simulationScreens) {
-            draw(name, "en-w384dp-h832dp-notnight-xhdpi") { SimulationTheme { SimulationFrame { content() } } }
+            draw(name, "en-w384dp-h832dp-notnight-xhdpi") { QurbPayTheme { SimulationFrame { content() } } }
         }
     }
 }

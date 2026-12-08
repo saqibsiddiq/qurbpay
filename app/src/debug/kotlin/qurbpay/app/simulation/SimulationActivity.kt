@@ -13,6 +13,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import qurbpay.app.QurbPayTheme
 
 /** A separate app icon for fake payments. It exists in debug builds only. */
 class SimulationActivity : ComponentActivity() {
@@ -37,6 +38,6 @@ class SimulationActivity : ComponentActivity() {
                 }
             }
         }
-        setContent { SimulationTheme { SimulationApp(viewModel) } }
+        setContent { QurbPayTheme { SimulationApp(viewModel) } }
     }
 }

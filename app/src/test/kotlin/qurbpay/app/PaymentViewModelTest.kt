@@ -43,6 +43,7 @@ class PaymentViewModelTest {
 
     @Test
     fun laterFramesCannotReplaceDetailsUnderReview() {
+        viewModel.scan()
         viewModel.onQrText("upi://pay?pa=first@sandbox")
         viewModel.onQrText("upi://pay?pa=second@sandbox")
         assertEquals("first@sandbox", (viewModel.screen as Screen.Review).draft.payeeVpa)
@@ -50,6 +51,7 @@ class PaymentViewModelTest {
 
     @Test
     fun rejectedCodeCanBeRescanned() {
+        viewModel.scan()
         viewModel.onQrText("https://example.invalid")
         assertEquals(Screen.Rejected(DraftError.UNSUPPORTED_URI), viewModel.screen)
         viewModel.scan()
@@ -59,6 +61,7 @@ class PaymentViewModelTest {
 
     @Test
     fun invalidAmountDoesNotReachConfirmation() {
+        viewModel.scan()
         viewModel.onQrText("upi://pay?pa=fixture@sandbox")
         viewModel.onAmountEntered("0")
         assertTrue(viewModel.screen is Screen.Review)

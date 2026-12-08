@@ -2,25 +2,24 @@
 <resources>
     <string name="app_name" translatable="false">QurbPay</string>
 
-    <string name="scan_prompt">Point the camera at a UPI QR code</string>
-    <string name="scan_offline">Works without internet</string>
+    <!-- As the bank menu shows them. -->
+    <string name="menu_code" translatable="false">*99#</string>
+    <string name="menu_send_money" translatable="false">Send Money</string>
+    <string name="menu_upi_id" translatable="false">UPI ID</string>
+
     <string name="camera_needed">QurbPay needs the camera to scan QR codes. Images stay on this phone and are not saved.</string>
     <string name="allow_camera">Allow camera</string>
     <string name="open_settings">Open settings</string>
     <string name="camera_unavailable">The camera could not be started. Close other apps that are using it, then try again.</string>
     <string name="try_again">Try again</string>
     <string name="scan_again">Scan another code</string>
-
-    <string name="review_title">Check these details</string>
+    <string name="scan_prompt">Point the camera at a UPI QR code</string>
     <string name="label_vpa">UPI ID</string>
-    <string name="label_name">Name in the QR code (not verified)</string>
     <string name="label_amount">Amount</string>
     <string name="label_minimum">Minimum amount</string>
     <string name="label_reference">Reference in the QR code</string>
     <string name="label_note">Note written in the QR code</string>
-    <string name="verify_payee">Anyone can print a QR code. Ask the shop to confirm the UPI ID.</string>
     <string name="signature_unchecked">This code has a signature, but QurbPay cannot check it.</string>
-
     <string name="rejected_title">This code can\'t be used</string>
     <string name="error_not_upi">This is not a UPI payment code that QurbPay supports.</string>
     <string name="error_damaged">The payment details are damaged or unsafe to read.</string>
@@ -28,21 +27,16 @@
     <string name="error_payee">This code does not contain a valid UPI ID.</string>
     <string name="error_amount">The amount in this code is not valid.</string>
     <string name="error_currency">This code asks for a currency other than Indian rupees.</string>
-
     <string name="enter_vpa">Enter UPI ID</string>
     <string name="vpa_invalid">Enter a UPI ID such as name@bank</string>
-    <string name="label_amount_entry">Amount in rupees</string>
     <string name="amount_invalid">Enter an amount such as 120 or 120.50</string>
     <string name="amount_below_minimum">This is less than the minimum amount</string>
     <string name="next">Next</string>
     <string name="back">Back</string>
     <string name="done">Done</string>
     <string name="copy">Copy</string>
-
-    <string name="confirm_title">How to pay</string>
     <string name="online_title">With internet</string>
     <string name="online_advice">Use your usual UPI app to scan the code or enter the UPI ID. It shows the name registered with the bank, so check that before you pay.</string>
-    <string name="ussd_title">Without internet: *99#</string>
     <string name="ussd_steps">1. Copy or note the UPI ID and amount.\n2. Open the phone app and call *99# from the SIM linked to your bank account.\n3. Choose Send Money, then UPI ID, and type in the details.\n4. If your bank shows a name, check it before you enter your UPI PIN.</string>
     <string name="ussd_caveat">Your bank runs this menu, and it does not work on every bank or network. QurbPay cannot see what happens there and never asks for your PIN.</string>
     <string name="ussd_has_reference">This code has a payment reference that the *99# menu can\'t send, so the shop might not be able to match your payment.</string>
@@ -52,11 +46,8 @@
     <string name="hint_no_sim">No working SIM was found. *99# needs the SIM linked to your bank account.</string>
     <string name="earlier_unresolved">You started this same payment on %1$s and its outcome is unknown. Paying again could charge you twice.</string>
     <string name="checked_bank">I checked with my bank and want to pay again</string>
-
     <string name="history">History</string>
     <string name="history_empty">Payments you start will appear here. They are stored only on this phone.</string>
-    <string name="scan_a_code">Scan a code</string>
-    <string name="label_started">Started</string>
     <string name="status_created">Not started</string>
     <string name="status_unknown">Outcome unknown</string>
     <string name="status_user_paid">You marked this as paid</string>
@@ -66,19 +57,30 @@
     <string name="status_failed">Not sent</string>
     <string name="status_reversed">Money returned</string>
     <string name="status_cancelled">Cancelled</string>
-    <string name="explain_unknown">QurbPay can\'t see whether this payment went through. Check your bank before trying again.</string>
-    <string name="explain_user_report">This is your own note. Your bank has not confirmed it to QurbPay.</string>
     <string name="explain_failed">The payment could not be started, so nothing was sent.</string>
-    <string name="report_prompt">What does your bank show?</string>
-    <string name="report_paid">Mark as paid</string>
-    <string name="report_not_paid">Mark as not paid</string>
-
     <string name="delete">Delete</string>
     <string name="keep">Keep</string>
-    <string name="delete_one">Delete this payment</string>
     <string name="delete_one_question">Delete this payment from History?</string>
-    <string name="delete_all">Delete all history</string>
     <string name="delete_all_question">Delete all history?</string>
     <string name="delete_permanent">This can\'t be undone. It does not cancel a payment or change anything at your bank.</string>
     <string name="delete_unresolved_warning">An unknown outcome is included. Once it is deleted, QurbPay can no longer warn you about paying twice.</string>
+    <string name="ussd_title">Without internet: *99#</string>
+
+    <!-- Shortened from reviewed sentences. -->
+    <string name="ask_shop">Ask the shop to confirm the UPI ID</string>
+    <string name="not_verified">Not verified</string>
+    <string name="check_bank">Check your bank before trying again</string>
+    <string name="not_confirmed_by_bank">Your bank has not confirmed it</string>
+    <string name="check_name">Check the name before you enter your UPI PIN</string>
+    <string name="paid">Paid</string>
+    <string name="not_paid">Not paid</string>
+
+    <!-- New, version 0.7.0. -->
+    <string name="home_ready">Ready</string>
+    <string name="home_check">%1$d to check</string>
+    <string name="home_no_connection">No connection</string>
+    <string name="no_internet">No internet</string>
+    <string name="scan">Scan</string>
+    <string name="details">Details</string>
+    <string name="help">Help</string>
 </resources>

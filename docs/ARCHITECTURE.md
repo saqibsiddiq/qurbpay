@@ -34,11 +34,18 @@ The user can delete one payment or all of them, including the audit trail. SQLit
 
 ### Appearance
 
-Colours have fixed meanings: amber is uncertain, red is refused or deletes something, and the confirmed style is reserved for a payment authority. Each also has a symbol. The user's own notes look neutral, so that they are not mistaken for a confirmation. The app uses the phone's font and bundles none.
+QurbPay follows the design direction of QurbSpace, the owner's other product: complex system underneath, simple truth on top. Each screen has one state, one action and as few words as possible.
 
-The simulation reuses the real scan and review screens in violet, under a band that says it is fake money. Codes for addresses outside `@sandbox` are refused before an amount can be entered.
+- **Home** shows a mark, two or three words and one button. The mark turns amber when a payment needs checking.
+- **Steps in the bank menu** are a row of chips. Full instructions and caveats are behind the info button.
+- **Sentences remain** where a decision needs them: paying twice, a code that cannot be used, and deleting.
+- **Colours, sizes, the status mark, the background light and Inter** are QurbSpace's. Two values differ for readability: small print is darker, and buttons are deeper in dark mode.
+- **Colours have meanings** and always come with a symbol and words. The healthy look is for a payment authority's confirmation and for Home. A user's own note is neutral.
+- **Motion** is one thing only: a green light travels round the mark while a demo message can still be accepted. It stands still if the user has turned animations off.
 
-`ScreenRenderTest` draws every screen on the computer and saves the pictures in `app/build/screens`.
+The demo app uses the same screens in amber light, with a **Fake money** chip that is always visible. Codes for addresses outside `@sandbox` are refused before an amount can be entered.
+
+`ScreenRenderTest` draws every screen on the computer and saves the pictures in `app/build/screens`. The font and icons are bundled, with their licences in `app/src/main/assets/licenses`.
 
 ### Simulation
 

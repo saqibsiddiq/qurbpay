@@ -21,6 +21,7 @@ import qurbpay.payment.UssdBlocker
 import qurbpay.payment.checkAmount
 
 sealed interface Screen {
+    data object Home : Screen
     data object Scan : Screen
     data object EnterVpa : Screen
     data class Rejected(val error: DraftError) : Screen
@@ -40,7 +41,11 @@ sealed interface Screen {
 
 /** Drives the payment flow. Drafts live in memory only and raw QR text is never kept. */
 class PaymentViewModel(private val store: PaymentStore, private val handoff: Handoff) : ViewModel() {
-    var screen: Screen by mutableStateOf(Screen.Scan)
+    var screen: Screen by mutableStateOf(Screen.Home)
+        private set
+
+    /** Checked whenever the app comes to the front. */
+    var hasInternet by mutableStateOf(handoff.hasInternet())
         private set
 
     /** Null until the history has been read. */
@@ -81,8 +86,8 @@ class PaymentViewModel(private val store: PaymentStore, private val handoff: Han
     fun back() {
         screen = when (val current = screen) {
             is Screen.Confirm -> Screen.Review(current.draft, current.amountText)
-            is Screen.Attempt -> if (current.fromHistory) Screen.History else Screen.Scan
-            else -> Screen.Scan
+            is Screen.Attempt -> if (current.fromHistory) Screen.History else Screen.Home
+            else -> Screen.Home
         }
     }
 
@@ -116,6 +121,7 @@ class PaymentViewModel(private val store: PaymentStore, private val handoff: Han
     }
 
     fun onResumed() {
+        hasInternet = handoff.hasInternet()
         // An attempt that is just being opened is not an interrupted one.
         if (isLeaving) return
         viewModelScope.launch {

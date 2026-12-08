@@ -24,7 +24,7 @@ class TranslationTest {
     @Test
     fun everyTextIsTranslatedAndKeepsWhatMatters() {
         assertTrue("no translation found", translations.isNotEmpty())
-        val mustKeep = listOf("%1\$s", "*99#", "UPI ID", "UPI PIN", "PIN", "SIM", "QurbPay", "Send Money", "name@bank", "120.50", "\\n")
+        val mustKeep = listOf("%1\$s", "%1\$d", "*99#", "UPI ID", "UPI PIN", "PIN", "SIM", "QurbPay", "Send Money", "name@bank", "120.50", "\\n")
         for (file in translations) {
             val translated = strings(file)
             assertEquals("$file", english.keys, translated.keys)

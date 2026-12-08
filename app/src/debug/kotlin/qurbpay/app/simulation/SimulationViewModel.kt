@@ -20,6 +20,7 @@ import qurbpay.payment.checkAmount
 import qurbpay.simulation.isSandboxPayee
 
 sealed interface SimScreen {
+    data object Home : SimScreen
     data object Scan : SimScreen
     data object EnterVpa : SimScreen
     data class Rejected(@param:StringRes val message: Int) : SimScreen
@@ -35,7 +36,7 @@ class SimulationViewModel(
     private val clock: () -> Long = { System.currentTimeMillis() / 1000 },
     private val onClosed: () -> Unit = {},
 ) : ViewModel() {
-    var screen: SimScreen by mutableStateOf(SimScreen.Scan)
+    var screen: SimScreen by mutableStateOf(SimScreen.Home)
         private set
 
     var now by mutableLongStateOf(clock())
@@ -119,8 +120,8 @@ class SimulationViewModel(
     fun back() {
         screen = when (val current = screen) {
             is SimScreen.Confirm -> SimScreen.Review(current.draft, current.amountText)
-            is SimScreen.Payment -> if (current.fromHistory) SimScreen.History else SimScreen.Scan
-            else -> SimScreen.Scan
+            is SimScreen.Payment -> if (current.fromHistory) SimScreen.History else SimScreen.Home
+            else -> SimScreen.Home
         }
     }
 

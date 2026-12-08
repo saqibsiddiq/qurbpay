@@ -2,39 +2,53 @@ package qurbpay.app
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import qurbpay.payment.DraftError
 
 @Composable
 fun QurbPayApp(viewModel: PaymentViewModel) {
     val attempts by viewModel.attempts.collectAsStateWithLifecycle()
-    Surface(Modifier.fillMaxSize()) {
-        BackHandler(enabled = viewModel.screen != Screen.Scan, onBack = viewModel::back)
+    val context = LocalContext.current
+    var hint by remember { mutableStateOf(context.cellularHint()) }
+    LifecycleResumeEffect(Unit) {
+        hint = context.cellularHint()
+        onPauseOrDispose { }
+    }
+    EnvironmentBackground {
+        BackHandler(enabled = viewModel.screen != Screen.Home, onBack = viewModel::back)
         when (val screen = viewModel.screen) {
-            Screen.Scan -> ScanScreen(viewModel::onQrText, viewModel::enterVpa, viewModel::showHistory)
-            Screen.EnterVpa -> EnterVpaScreen(viewModel::onVpaEntered, viewModel::back)
-            is Screen.Rejected -> MessageScreen(
-                title = stringResource(R.string.rejected_title),
-                message = stringResource(screen.error.message()),
-                action = stringResource(R.string.scan_again),
-                onAction = viewModel::scan,
-                tone = Tone.REFUSED,
+            Screen.Home -> HomeScreen(
+                HomeState(attempts.orEmpty().count { it.isUnresolved }, viewModel.hasInternet, canCall = hint == null),
+                viewModel::scan,
+                viewModel::enterVpa,
+                viewModel::showHistory,
             )
-            is Screen.Review -> ReviewScreen(screen, viewModel::onAmountEntered, viewModel::scan)
-            is Screen.Confirm -> ConfirmScreen(screen, viewModel::openDialer, viewModel::back)
-            Screen.History -> HistoryScreen(attempts, viewModel::showAttempt, viewModel::scan, viewModel::deleteAll)
+            Screen.Scan -> ScanScreen(viewModel::onQrText, viewModel::back)
+            Screen.EnterVpa -> EnterVpaScreen(viewModel::onVpaEntered, viewModel::back)
+            is Screen.Rejected -> StatePage(
+                Look.ERROR,
+                R.drawable.mark_x,
+                stringResource(R.string.rejected_title),
+                stringResource(screen.error.message()),
+                top = { TopBar(viewModel::back) },
+            ) { PrimaryButton(R.string.scan_again, viewModel::scan, icon = R.drawable.ic_qr_code) }
+            is Screen.Review -> ReviewScreen(screen, viewModel::onAmountEntered, viewModel::back)
+            is Screen.Confirm -> ConfirmScreen(screen, hint, viewModel::openDialer, viewModel::scan, viewModel::back)
+            Screen.History -> HistoryScreen(attempts, viewModel::showAttempt, viewModel::deleteAll, viewModel::back)
             is Screen.Attempt -> attempts?.find { it.id == screen.id }?.let { attempt ->
                 AttemptScreen(
                     attempt,
                     onReport = { viewModel.report(attempt.id, it) },
                     onDelete = { viewModel.delete(attempt.id) },
-                    onDone = viewModel::back,
+                    onBack = viewModel::back,
                 )
             }
         }
