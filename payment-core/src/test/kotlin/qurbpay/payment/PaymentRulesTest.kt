@@ -24,12 +24,36 @@ class PaymentRulesTest {
         assertEquals(AmountCheck.Valid(2000), draft("&mam=20").checkAmount("20"))
     }
 
+    private fun options(
+        draft: UpiDraft,
+        paise: Long = 100,
+        upiApp: Boolean? = true,
+        internet: Boolean = true,
+    ) = ChannelRules.options(draft, paise, upiApp, internet).map { it.channel to it.blocker }
+
     @Test
-    fun ussdIsOfferedOnlyWhenTheMenuCanCarryThePayment() {
-        assertNull(UssdBanking.blocker(draft("&pn=Shop&mc=5411"), 5_000_00))
-        assertEquals(UssdBlocker.OVER_LIMIT, UssdBanking.blocker(draft(), 5_000_01))
-        assertEquals(UssdBlocker.HAS_REFERENCE, UssdBanking.blocker(draft("&tr=ORDER1"), 100))
+    fun internetDecidesWhichChannelComesFirst() {
+        assertEquals(listOf(Channel.UPI_APP to null, Channel.USSD to null), options(draft()))
+        assertEquals(listOf(Channel.USSD to null, Channel.UPI_APP to null), options(draft(), internet = false))
     }
+
+    @Test
+    fun blockedChannelsComeLastWithAReason() {
+        val reference = Channel.USSD to Blocker.REFERENCE_NOT_SUPPORTED
+        assertEquals(listOf(Channel.UPI_APP to null, reference), options(draft("&tr=ORDER1"), internet = false))
+        assertEquals(Channel.USSD to Blocker.OVER_USSD_LIMIT, options(draft(), paise = 5_000_01).last())
+        assertEquals(Channel.USSD to null, options(draft(), paise = 5_000_00).last())
+        assertEquals(
+            listOf(Channel.USSD to null, Channel.UPI_APP to Blocker.NO_UPI_APP),
+            options(draft(), upiApp = false),
+        )
+        val typed = checkNotNull(UpiDraftParser.fromVpa("fixture@sandbox"))
+        assertEquals(listOf(Channel.USSD to null, Channel.UPI_APP to Blocker.NOT_SCANNED), options(typed))
+    }
+
+    @Test
+    fun buildWithoutUpiAppHandoffNeverOffersIt() =
+        assertEquals(listOf(Channel.USSD to null), options(draft(), upiApp = null))
 
     @Test
     fun typedUpiIdIsTrimmedAndChecked() {
@@ -56,7 +80,7 @@ class PaymentRulesTest {
 
     @Test
     fun attemptStaysUnresolvedUntilSomeoneSaysWhatHappened() {
-        val attempt = PaymentAttempt("1", "fixture@sandbox", null, 100, PaymentState.UNKNOWN, 0, null)
+        val attempt = PaymentAttempt("1", Channel.USSD, "fixture@sandbox", null, 100, PaymentState.UNKNOWN, 0, null)
         assertTrue(attempt.isUnresolved)
         assertTrue(attempt.copy(state = PaymentState.AWAITING_AUTHORIZATION).isUnresolved)
         assertFalse(attempt.copy(userReport = UserReport.SAYS_NOT_PAID).isUnresolved)

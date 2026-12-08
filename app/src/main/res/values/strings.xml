@@ -39,12 +39,19 @@
     <string name="done">Done</string>
     <string name="copy">Copy</string>
 
-    <string name="confirm_title">Pay with *99#</string>
-    <string name="ussd_steps_title">What to do next</string>
+    <string name="confirm_title">Choose how to pay</string>
+    <string name="channel_upi_app">Another UPI app</string>
+    <string name="channel_ussd">Call *99#</string>
+    <string name="open_upi_app">Open %1$s</string>
+    <string name="upi_app_enter_amount">This code has no amount, so enter %1$s in the other app.</string>
+    <string name="upi_app_check">Check the name and amount there before you enter your UPI PIN. QurbPay cannot see whether you paid.</string>
+    <string name="upi_app_not_scanned">This works only with a scanned code. You can type the UPI ID in your UPI app instead.</string>
+    <string name="upi_app_none">No other UPI app was found on this phone.</string>
+    <string name="hint_no_internet">This phone looks offline. Other UPI apps usually need internet.</string>
     <string name="ussd_steps">1. Copy or note the UPI ID and amount.\n2. Open the phone app and call *99# from the SIM linked to your bank account.\n3. Choose Send Money, then UPI ID, and type in the details.\n4. If your bank shows a name, check it before you enter your UPI PIN.</string>
     <string name="ussd_caveat">Your bank runs this menu, and it does not work on every bank or network. QurbPay cannot see what happens there and never asks for your PIN.</string>
-    <string name="ussd_has_reference">This code has a payment reference that the *99# menu can\'t send, so the shop might not be able to match your payment. Use another way to pay.</string>
-    <string name="ussd_over_limit">*99# allows up to %1$s per payment. Use another way to pay.</string>
+    <string name="ussd_has_reference">This code has a payment reference that the *99# menu can\'t send, so the shop might not be able to match your payment.</string>
+    <string name="ussd_over_limit">*99# allows up to %1$s per payment.</string>
     <string name="open_dialer">Open phone app</string>
     <string name="hint_airplane_mode">Airplane mode is on. Turn it off to call *99#.</string>
     <string name="hint_no_sim">No working SIM was found. *99# needs the SIM linked to your bank account.</string>
@@ -66,7 +73,7 @@
     <string name="status_cancelled">Cancelled</string>
     <string name="explain_unknown">QurbPay can\'t see whether this payment went through. Check your bank before trying again.</string>
     <string name="explain_user_report">This is your own note. Your bank has not confirmed it to QurbPay.</string>
-    <string name="explain_failed">The phone app could not be opened, so nothing was sent.</string>
+    <string name="explain_failed">The other app could not be opened, so nothing was sent.</string>
     <string name="report_prompt">What does your bank show?</string>
     <string name="report_paid">Mark as paid</string>
     <string name="report_not_paid">Mark as not paid</string>

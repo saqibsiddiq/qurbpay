@@ -1,5 +1,7 @@
 package qurbpay.app
 
+import androidx.room.AutoMigration
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -11,6 +13,7 @@ import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
+import qurbpay.payment.Channel
 import qurbpay.payment.EvidenceSource
 import qurbpay.payment.PaymentState
 import qurbpay.payment.PaymentStateMachine
@@ -25,9 +28,19 @@ data class AttemptRow(
     val state: PaymentState,
     val createdAtMillis: Long,
     val userReport: UserReport?,
+    /** Version 1 of the database knew only *99#. */
+    @ColumnInfo(defaultValue = "USSD") val channel: Channel,
 )
 
-enum class ChangeReason { USER_CONFIRMED, OPENING_DIALER, DIALER_UNAVAILABLE, LEFT_WITHOUT_RESULT }
+/** Stored by name, so existing names must not change. */
+enum class ChangeReason {
+    USER_CONFIRMED,
+    OPENING_DIALER,
+    OPENING_UPI_APP,
+    DIALER_UNAVAILABLE,
+    UPI_APP_UNAVAILABLE,
+    LEFT_WITHOUT_RESULT,
+}
 
 /** Append-only audit trail of state changes. */
 @Entity(
@@ -92,7 +105,11 @@ abstract class PaymentDao {
                 atMillis = attempt.createdAtMillis,
             ),
         )
-        moveByApp(attempt.id, PaymentState.AWAITING_AUTHORIZATION, ChangeReason.OPENING_DIALER, attempt.createdAtMillis)
+        val reason = when (attempt.channel) {
+            Channel.USSD -> ChangeReason.OPENING_DIALER
+            Channel.UPI_APP -> ChangeReason.OPENING_UPI_APP
+        }
+        moveByApp(attempt.id, PaymentState.AWAITING_AUTHORIZATION, reason, attempt.createdAtMillis)
     }
 
     /** The state and its audit record are saved together or not at all. */
@@ -114,6 +131,15 @@ abstract class PaymentDao {
     }
 
     @Transaction
+    open suspend fun launchFailed(id: String, atMillis: Long) {
+        val reason = when (checkNotNull(find(id)) { "attempt not found" }.channel) {
+            Channel.USSD -> ChangeReason.DIALER_UNAVAILABLE
+            Channel.UPI_APP -> ChangeReason.UPI_APP_UNAVAILABLE
+        }
+        moveByApp(id, PaymentState.FAILED, reason, atMillis)
+    }
+
+    @Transaction
     open suspend fun settleInterrupted(atMillis: Long): String? {
         val interrupted = findInState(PaymentState.AWAITING_AUTHORIZATION)
         for (attempt in interrupted) {
@@ -123,7 +149,11 @@ abstract class PaymentDao {
     }
 }
 
-@Database(entities = [AttemptRow::class, StateChangeRow::class], version = 1)
+@Database(
+    entities = [AttemptRow::class, StateChangeRow::class],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 abstract class PaymentDatabase : RoomDatabase() {
     abstract fun payments(): PaymentDao
 }

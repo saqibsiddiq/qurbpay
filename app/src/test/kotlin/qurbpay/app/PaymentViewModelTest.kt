@@ -14,23 +14,20 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import qurbpay.payment.Channel
 import qurbpay.payment.DraftError
 import qurbpay.payment.PaymentAttempt
 import qurbpay.payment.PaymentState
+import qurbpay.payment.ScannedCode
+import qurbpay.payment.UpiDraftParser
 import qurbpay.payment.UserReport
-import qurbpay.payment.UssdBlocker
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PaymentViewModelTest {
     private val log = mutableListOf<String>()
     private val store = FakeStore()
-    private var dialerWorks = true
-    private val viewModel by lazy {
-        PaymentViewModel(store) {
-            log += "dialer"
-            dialerWorks
-        }
-    }
+    private val handoff = FakeHandoff()
+    private val viewModel by lazy { PaymentViewModel(store, handoff) }
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -78,7 +75,7 @@ class PaymentViewModelTest {
     @Test
     fun attemptIsSavedBeforeTheDialerOpens() {
         confirm()
-        viewModel.openDialer()
+        viewModel.payByUssd()
         assertEquals(listOf("begin", "dialer"), log)
         assertEquals(PaymentState.AWAITING_AUTHORIZATION, store.rows.value.single().state)
         assertTrue(viewModel.screen is Screen.Attempt)
@@ -87,7 +84,7 @@ class PaymentViewModelTest {
     @Test
     fun returningFromTheDialerIsUnknownAndNeverPaid() {
         confirm()
-        viewModel.openDialer()
+        viewModel.payByUssd()
         viewModel.onResumed()
         assertEquals(PaymentState.UNKNOWN, store.rows.value.single().state)
     }
@@ -102,9 +99,9 @@ class PaymentViewModelTest {
 
     @Test
     fun missingDialerIsRecordedAsNotSent() {
-        dialerWorks = false
+        handoff.works = false
         confirm()
-        viewModel.openDialer()
+        viewModel.payByUssd()
         assertEquals(PaymentState.FAILED, store.rows.value.single().state)
     }
 
@@ -113,8 +110,8 @@ class PaymentViewModelTest {
         val gate = CompletableDeferred<Unit>()
         store.gate = gate
         confirm()
-        viewModel.openDialer()
-        viewModel.openDialer()
+        viewModel.payByUssd()
+        viewModel.payByUssd()
         viewModel.onResumed()
         gate.complete(Unit)
         assertEquals(listOf("begin", "dialer"), log)
@@ -124,7 +121,7 @@ class PaymentViewModelTest {
     @Test
     fun repeatingAnUnresolvedPaymentIsFlaggedUntilTheUserSettlesIt() {
         assertNull(confirm().earlier)
-        viewModel.openDialer()
+        viewModel.payByUssd()
         viewModel.onResumed()
         assertNotNull(confirm().earlier)
         assertNull("another amount is another payment", confirm(amount = "11").earlier)
@@ -134,12 +131,54 @@ class PaymentViewModelTest {
     }
 
     @Test
-    fun blockedPaymentNeverOpensTheDialer() {
-        assertEquals(UssdBlocker.OVER_LIMIT, confirm(amount = "5000.01").blocker)
-        viewModel.openDialer()
-        assertEquals(UssdBlocker.HAS_REFERENCE, confirm("&tr=ORDER1").blocker)
-        viewModel.openDialer()
+    fun blockedChannelNeverOpens() {
+        confirm(amount = "5000.01")
+        viewModel.payByUssd()
+        confirm("&tr=ORDER1")
+        viewModel.payByUssd()
+        viewModel.onVpaEntered(checkNotNull(UpiDraftParser.fromVpa("fixture@sandbox")))
+        viewModel.onAmountEntered("10")
+        viewModel.payWithUpiApp(handoff.app)
+        handoff.apps = null
+        confirm()
+        viewModel.payWithUpiApp(handoff.app)
         assertTrue(log.isEmpty())
+    }
+
+    @Test
+    fun upiAppGetsTheScannedCodeUnchangedAfterTheAttemptIsSaved() {
+        confirm("&pn=Test Shop&sign=ab+c==")
+        viewModel.payWithUpiApp(handoff.app)
+        assertEquals(listOf("begin", "upi://pay?pa=fixture@sandbox&pn=Test Shop&sign=ab+c=="), log)
+        assertEquals(Channel.UPI_APP, store.rows.value.single().channel)
+        viewModel.onResumed()
+        assertEquals(PaymentState.UNKNOWN, store.rows.value.single().state)
+    }
+
+    @Test
+    fun switchingChannelAfterAnUnknownOutcomeIsFlagged() {
+        confirm()
+        viewModel.payWithUpiApp(handoff.app)
+        viewModel.payByUssd()
+        viewModel.onResumed()
+        assertEquals("nothing may start on its own", 1, store.rows.value.size)
+        assertNotNull(confirm().earlier)
+    }
+
+    private inner class FakeHandoff : Handoff {
+        val app = UpiApp("Fixture UPI", "sandbox/.Pay")
+        var apps: List<UpiApp>? = listOf(app)
+        var works = true
+        override fun upiApps() = apps
+        override fun hasInternet() = true
+        override fun openDialer(): Boolean {
+            log += "dialer"
+            return works
+        }
+        override fun openUpiApp(app: UpiApp, code: ScannedCode): Boolean {
+            log += code.text
+            return works
+        }
     }
 
     private inner class FakeStore : PaymentStore {
@@ -148,17 +187,17 @@ class PaymentViewModelTest {
         override val attempts = rows
 
         fun attempt(id: String, state: PaymentState, vpa: String = "fixture@sandbox", paise: Long = 1000) =
-            PaymentAttempt(id, vpa, null, paise, state, 0, null)
+            PaymentAttempt(id, Channel.USSD, vpa, null, paise, state, 0, null)
 
         private fun change(id: String, change: (PaymentAttempt) -> PaymentAttempt) {
             rows.value = rows.value.map { if (it.id == id) change(it) else it }
         }
 
-        override suspend fun begin(payeeVpa: String, payeeName: String?, amountPaise: Long): String {
+        override suspend fun begin(channel: Channel, payeeVpa: String, payeeName: String?, amountPaise: Long): String {
             log += "begin"
             gate?.await()
             val id = "attempt-${rows.value.size}"
-            rows.value += attempt(id, PaymentState.AWAITING_AUTHORIZATION, payeeVpa, amountPaise)
+            rows.value += attempt(id, PaymentState.AWAITING_AUTHORIZATION, payeeVpa, amountPaise).copy(channel = channel)
             return id
         }
 

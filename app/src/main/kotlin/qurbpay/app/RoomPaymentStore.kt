@@ -3,6 +3,7 @@ package qurbpay.app
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import qurbpay.payment.Channel
 import qurbpay.payment.PaymentAttempt
 import qurbpay.payment.PaymentState
 import qurbpay.payment.UserReport
@@ -14,15 +15,14 @@ class RoomPaymentStore(
     override val attempts: Flow<List<PaymentAttempt>> =
         dao.observeAttempts().map { rows -> rows.map(AttemptRow::toAttempt) }
 
-    override suspend fun begin(payeeVpa: String, payeeName: String?, amountPaise: Long): String {
+    override suspend fun begin(channel: Channel, payeeVpa: String, payeeName: String?, amountPaise: Long): String {
         require(amountPaise > 0) { "amount must be positive" }
         val id = UUID.randomUUID().toString()
-        dao.begin(AttemptRow(id, payeeVpa, payeeName, amountPaise, PaymentState.CREATED, now(), userReport = null))
+        dao.begin(AttemptRow(id, payeeVpa, payeeName, amountPaise, PaymentState.CREATED, now(), null, channel))
         return id
     }
 
-    override suspend fun launchFailed(id: String) =
-        dao.moveByApp(id, PaymentState.FAILED, ChangeReason.DIALER_UNAVAILABLE, now())
+    override suspend fun launchFailed(id: String) = dao.launchFailed(id, now())
 
     override suspend fun settleInterrupted(): String? = dao.settleInterrupted(now())
 
@@ -34,4 +34,4 @@ class RoomPaymentStore(
 }
 
 private fun AttemptRow.toAttempt() =
-    PaymentAttempt(id, payeeVpa, payeeName, amountPaise, state, createdAtMillis, userReport)
+    PaymentAttempt(id, channel, payeeVpa, payeeName, amountPaise, state, createdAtMillis, userReport)

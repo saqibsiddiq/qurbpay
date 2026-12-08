@@ -115,6 +115,32 @@ Observed 2026-12-08 with the S23 connected over wireless ADB. Messages travelled
 4. Stop the relay and send 5. It keeps waiting. Start the relay again without `-enrol`. It succeeds.
 5. Open the normal QurbPay. Its history shows none of these payments.
 
+## Actual results for build 0.3.0 (handoff to other UPI apps)
+
+Observed 2026-12-08. No UPI app was opened and no payment was made.
+
+| Check | Observation |
+| --- | --- |
+| JVM tests | 55 of 55 passed. New ones cover channel order and reasons, unchanged handoff of the scanned text, and no automatic switch between channels. |
+| Tests on the S23 | 9 of 9 passed, and the relay test was skipped because the bank was not running. They cover upgrading a version 1 database, recording the channel, and building the intent with the scanned text intact. |
+| Migration test library | Room's own migration helper failed on the S23 because of a library version clash. It was replaced with a test that creates a version 1 database and opens it with the current code. |
+| UPI apps found on the S23 | BHIM, GPay and WhatsApp. Kotak 811 is installed but does not offer to open `upi://pay` links. |
+| APK permissions | `CAMERA` and the new `ACCESS_NETWORK_STATE`. Still no `INTERNET`. |
+| Release APK | Has no manifest entry for finding UPI apps. Not run. |
+| Known advisories | OSV found none in 136 release libraries. |
+| Channel screen, and whether BHIM, GPay or WhatsApp accept a scanned code | **Not yet tested.** |
+
+### UPI app check to run
+
+Use fixture codes and do not enter a UPI PIN.
+
+1. With internet on, scan code 2. **Another UPI app** comes first and `*99#` explains why it cannot be used.
+2. Open each listed app in turn, ticking the duplicate warning when it appears. Note whether the app opens and what it says. It should refuse the address, because `fixture@sandbox` does not exist.
+3. Return to QurbPay. The payment shows **Outcome unknown**.
+4. Turn off Wi-Fi and mobile data and scan code 1. `*99#` comes first, and the other option says that the phone looks offline.
+5. Enter a UPI ID by hand. Only `*99#` is offered.
+6. Check that payments from the earlier version are still in History.
+
 ## Expected results and coverage to implement
 
 | Case | Layer and expected result |

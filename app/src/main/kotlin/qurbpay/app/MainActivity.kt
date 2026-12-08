@@ -12,7 +12,7 @@ class MainActivity : ComponentActivity() {
     private val viewModel: PaymentViewModel by viewModels {
         viewModelFactory {
             initializer {
-                PaymentViewModel((application as QurbPayApplication).paymentStore, SystemDialer(applicationContext))
+                PaymentViewModel((application as QurbPayApplication).paymentStore, SystemHandoff(applicationContext))
             }
         }
     }

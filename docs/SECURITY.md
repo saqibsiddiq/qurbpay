@@ -8,9 +8,9 @@ At receipt, authenticate before applying trusted fields, check expiry/skew and a
 
 Store minimal local history in private app storage. Disable or explicitly exclude history from backup, redact logs and test exported components. Keystore and storage controls cannot protect data against every compromised unlocked device. Authorisation for real payments remains in partner-approved authentication. Never store banking credentials. Review the remaining risks in [THREAT_MODEL.md](THREAT_MODEL.md).
 
-## Implemented controls (build 0.2.0)
+## Implemented controls (build 0.3.0)
 
-- Camera is the only user-facing permission. `INTERNET` is removed at manifest merge, so a library cannot add it, and the app process cannot open network connections.
+- Camera is the only permission the user is asked for. `ACCESS_NETWORK_STATE` shows whether the phone is online and is granted automatically. `INTERNET` is removed at manifest merge, so a library cannot add it, and the app process cannot open network connections.
 - The emoji library's startup hook is removed because it can ask Google Play services for a font.
 - Backup and device transfer are disabled. History is kept in app-private storage, protected by Android's own storage encryption and not encrypted again by the app.
 - Only the launcher activity is exported for general use. AndroidX's profile installer receiver is also exported, but only to callers holding the system `DUMP` permission.
@@ -18,6 +18,7 @@ Store minimal local history in private app storage. Disable or explicitly exclud
 - The app's own code path cannot set SUBMITTED, PENDING, SUCCESS or REVERSED. Tests check every combination.
 - History and result screens hide all but the last four digits of mobile numbers. The full UPI ID is stored, and shown before payment so the user can check it.
 - Copying a UPI ID places it on the system clipboard, where the app in front can read it. This happens only when the user taps Copy.
+- A scanned code goes only to the UPI app the user taps. QurbPay cannot tell a genuine UPI app from a malicious one that uses the same name, so users must install UPI apps from trusted sources.
 
 ## Implemented controls (simulated bank)
 
