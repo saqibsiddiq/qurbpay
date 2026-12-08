@@ -32,6 +32,14 @@ The payment screen advises using the user's own UPI app to scan the code, and pu
 
 The user can delete one payment or all of them, including the audit trail. SQLite overwrites deleted rows, and the write-ahead log is cleared straight away. The app warns if an unknown outcome is included, because the duplicate check would no longer find it.
 
+### Appearance
+
+Colours have fixed meanings: amber is uncertain, red is refused or deletes something, and the confirmed style is reserved for a payment authority. Each also has a symbol. The user's own notes look neutral, so that they are not mistaken for a confirmation. The app uses the phone's font and bundles none.
+
+The simulation reuses the real scan and review screens in violet, under a band that says it is fake money. Codes for addresses outside `@sandbox` are refused before an amount can be entered.
+
+`ScreenRenderTest` draws every screen on the computer and saves the pictures in `app/build/screens`.
+
 ### Simulation
 
 `simulation-protocol` is plain Kotlin and holds the message format and the rules for judging replies. The client, its Room database and its screen live in the app's debug source set, so the release build cannot contain them. Simulated payments use the same state machine as real ones, with the pretend bank as the payment authority.

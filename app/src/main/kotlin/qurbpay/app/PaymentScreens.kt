@@ -5,15 +5,13 @@ import android.content.ClipboardManager
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -44,14 +43,14 @@ import qurbpay.payment.checkAmount
 import qurbpay.payment.formatRupees
 
 @Composable
-fun EnterVpaScreen(onEntered: (UpiDraft) -> Unit) {
+fun EnterVpaScreen(onEntered: (UpiDraft) -> Unit, onBack: () -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     var showError by rememberSaveable { mutableStateOf(false) }
     fun submit() {
         val draft = UpiDraftParser.fromVpa(text)
         if (draft == null) showError = true else onEntered(draft)
     }
-    ScrollingPage(R.string.enter_vpa) {
+    Page(R.string.enter_vpa, onBack, actions = { MainButton(R.string.next, ::submit) }) {
         EntryField(
             value = text,
             onValueChange = {
@@ -63,12 +62,11 @@ fun EnterVpaScreen(onEntered: (UpiDraft) -> Unit) {
             keyboardType = KeyboardType.Email,
             onDone = ::submit,
         )
-        Button(::submit, Modifier.fillMaxWidth()) { Text(stringResource(R.string.next)) }
     }
 }
 
 @Composable
-fun ReviewScreen(screen: Screen.Review, onAmountEntered: (String) -> Unit, onScanAgain: () -> Unit) {
+fun ReviewScreen(screen: Screen.Review, onAmountEntered: (String) -> Unit, onBack: () -> Unit) {
     val draft = screen.draft
     var amountText by rememberSaveable(screen) { mutableStateOf(screen.amountText) }
     var showError by rememberSaveable(screen) { mutableStateOf(false) }
@@ -76,15 +74,23 @@ fun ReviewScreen(screen: Screen.Review, onAmountEntered: (String) -> Unit, onSca
     fun submit() {
         if (check is AmountCheck.Valid) onAmountEntered(amountText) else showError = true
     }
-    ScrollingPage(R.string.review_title) {
-        // The UPI ID decides who is paid, so it is shown in full and ahead of the name.
-        Detail(R.string.label_vpa, draft.payeeVpa, style = MaterialTheme.typography.titleLarge, maxLines = Int.MAX_VALUE)
-        draft.payeeName?.let { Detail(R.string.label_name, it) }
-        val fixedAmount = draft.amountPaise
-        if (fixedAmount != null) {
-            Detail(R.string.label_amount, formatRupees(fixedAmount), style = MaterialTheme.typography.titleLarge)
-        } else {
-            draft.minimumPaise?.let { Detail(R.string.label_minimum, formatRupees(it)) }
+    Page(
+        R.string.review_title,
+        onBack,
+        actions = {
+            MainButton(R.string.next, ::submit)
+            TextButton(onBack, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.scan_again)) }
+        },
+    ) {
+        Panel {
+            // The UPI ID decides who is paid, so it is shown in full and ahead of the name.
+            Detail(R.string.label_vpa, draft.payeeVpa, style = MaterialTheme.typography.titleLarge, maxLines = Int.MAX_VALUE)
+            draft.payeeName?.let { Detail(R.string.label_name, it) }
+            draft.amountPaise?.let {
+                Detail(R.string.label_amount, formatRupees(it), style = MaterialTheme.typography.displaySmall)
+            }
+        }
+        if (draft.amountPaise == null) {
             EntryField(
                 value = amountText,
                 onValueChange = {
@@ -95,47 +101,55 @@ fun ReviewScreen(screen: Screen.Review, onAmountEntered: (String) -> Unit, onSca
                 error = (check as? AmountCheck.Invalid)?.takeIf { showError }?.let { stringResource(it.error.message()) },
                 keyboardType = KeyboardType.Decimal,
                 onDone = ::submit,
+                textStyle = MaterialTheme.typography.displaySmall,
+                prefix = "₹",
+            )
+            draft.minimumPaise?.let { Detail(R.string.label_minimum, formatRupees(it)) }
+        }
+        Notice(stringResource(R.string.verify_payee))
+        if (draft.reference != null || draft.note != null) {
+            Panel {
+                draft.reference?.let { Detail(R.string.label_reference, it) }
+                draft.note?.let { Detail(R.string.label_note, it) }
+            }
+        }
+        if (draft.hasUncheckedSignature) {
+            Text(
+                stringResource(R.string.signature_unchecked),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        draft.reference?.let { Detail(R.string.label_reference, it) }
-        draft.note?.let { Detail(R.string.label_note, it) }
-        Text(stringResource(R.string.verify_payee), style = MaterialTheme.typography.bodyMedium)
-        if (draft.hasUncheckedSignature) {
-            Text(stringResource(R.string.signature_unchecked), style = MaterialTheme.typography.bodyMedium)
-        }
-        Button(::submit, Modifier.fillMaxWidth()) { Text(stringResource(R.string.next)) }
-        TextButton(onScanAgain, Modifier.fillMaxWidth()) { Text(stringResource(R.string.scan_again)) }
     }
 }
 
 @Composable
 fun ConfirmScreen(screen: Screen.Confirm, onOpenDialer: () -> Unit, onBack: () -> Unit) {
-    ScrollingPage(R.string.confirm_title) {
-        Detail(R.string.label_amount, formatRupees(screen.amountPaise), style = MaterialTheme.typography.headlineLarge)
-        CopyableVpa(screen.draft.payeeVpa)
-        screen.draft.payeeName?.let { Detail(R.string.label_name, it) }
+    Page(R.string.confirm_title, onBack) {
+        Panel {
+            Detail(R.string.label_amount, formatRupees(screen.amountPaise), style = MaterialTheme.typography.displaySmall)
+            CopyableVpa(screen.draft.payeeVpa)
+            screen.draft.payeeName?.let { Detail(R.string.label_name, it) }
+        }
         // Put the way that should work right now first.
         if (screen.hasInternet) OnlineAdvice()
         UssdOption(screen, onOpenDialer)
         if (!screen.hasInternet) OnlineAdvice()
-        HorizontalDivider()
-        OutlinedButton(onBack, Modifier.fillMaxWidth()) { Text(stringResource(R.string.back)) }
     }
 }
 
 /** QurbPay does not pass codes to UPI apps, because UPI rules bar such payments to individuals and most shops. */
 @Composable
-private fun OnlineAdvice() {
+private fun OnlineAdvice() = Panel {
     OptionTitle(R.string.online_title)
     Text(stringResource(R.string.online_advice))
 }
 
 @Composable
 private fun OptionTitle(@StringRes title: Int) {
-    HorizontalDivider()
     Text(
         stringResource(title),
-        style = MaterialTheme.typography.titleLarge,
+        style = MaterialTheme.typography.titleMedium,
         modifier = Modifier.semantics { heading() },
     )
 }
@@ -159,12 +173,17 @@ private fun CopyableVpa(vpa: String) {
 }
 
 @Composable
-private fun UssdOption(screen: Screen.Confirm, onOpenDialer: () -> Unit) {
+private fun UssdOption(screen: Screen.Confirm, onOpenDialer: () -> Unit) = Panel {
     OptionTitle(R.string.ussd_title)
     if (screen.blocker != null) {
         Text(stringResource(screen.blocker.message(), formatRupees(UssdBanking.LIMIT_PAISE)))
-        return
+    } else {
+        UssdSteps(screen, onOpenDialer)
     }
+}
+
+@Composable
+private fun UssdSteps(screen: Screen.Confirm, onOpenDialer: () -> Unit) {
     val context = LocalContext.current
     var checkedBank by rememberSaveable(screen) { mutableStateOf(false) }
     var hint by remember { mutableStateOf(context.cellularHint()) }
@@ -172,11 +191,18 @@ private fun UssdOption(screen: Screen.Confirm, onOpenDialer: () -> Unit) {
         hint = context.cellularHint()
         onPauseOrDispose { }
     }
-    Text(stringResource(R.string.ussd_steps))
-    Text(stringResource(R.string.ussd_caveat), style = MaterialTheme.typography.bodyMedium)
-    hint?.let { Notice(stringResource(it.message)) }
+    // Ahead of the instructions, so that nobody starts following them without seeing it.
     if (screen.earlier != null) {
         Notice(stringResource(R.string.earlier_unresolved, formatTime(screen.earlier.createdAtMillis)))
+    }
+    NumberedSteps(stringResource(R.string.ussd_steps))
+    Text(
+        stringResource(R.string.ussd_caveat),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    hint?.let { Notice(stringResource(it.message)) }
+    if (screen.earlier != null) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -188,9 +214,7 @@ private fun UssdOption(screen: Screen.Confirm, onOpenDialer: () -> Unit) {
             Text(stringResource(R.string.checked_bank), Modifier.padding(start = 12.dp))
         }
     }
-    Button(onOpenDialer, Modifier.fillMaxWidth(), enabled = screen.earlier == null || checkedBank) {
-        Text(stringResource(R.string.open_dialer))
-    }
+    MainButton(R.string.open_dialer, onOpenDialer, enabled = screen.earlier == null || checkedBank)
 }
 
 @Composable
@@ -201,12 +225,17 @@ private fun EntryField(
     error: String?,
     keyboardType: KeyboardType,
     onDone: () -> Unit,
+    textStyle: TextStyle = MaterialTheme.typography.titleLarge,
+    prefix: String? = null,
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = Modifier.fillMaxWidth(),
+        textStyle = textStyle,
+        shape = MaterialTheme.shapes.medium,
         label = { Text(stringResource(label)) },
+        prefix = prefix?.let { { Text(it, style = textStyle) } },
         isError = error != null,
         supportingText = error?.let { { Text(it) } },
         singleLine = true,

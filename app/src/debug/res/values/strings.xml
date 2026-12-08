@@ -1,18 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string translatable="false" name="sim_app_name">QurbPay Simulation</string>
-    <string translatable="false" name="sim_title">Simulation</string>
-    <string translatable="false" name="sim_notice">SIMULATION. This uses fake money and a pretend bank on your laptop. No real payment is made.</string>
-    <string translatable="false" name="sim_not_enrolled">This phone is not linked to the pretend bank. Start the relay on your laptop with an enrolment file.</string>
-    <string translatable="false" name="sim_payee">Pretend payee</string>
-    <string translatable="false" name="sim_payee_invalid">Use a made-up address ending in @sandbox</string>
+    <string translatable="false" name="sim_band">SIMULATION · FAKE MONEY · NOT CONNECTED TO UPI</string>
+    <string translatable="false" name="sim_not_linked_title">Not linked to the pretend bank</string>
+    <string translatable="false" name="sim_not_enrolled">Start the bank and the relay on your laptop with an enrolment file. This screen changes by itself.</string>
+    <string translatable="false" name="sim_real_code">This looks like a real payment code. The simulation accepts only made-up addresses that end in @sandbox.</string>
+    <string translatable="false" name="sim_too_much">This amount is too large for the simulation.</string>
+    <string translatable="false" name="sim_confirm_title">Send by message</string>
+    <string translatable="false" name="sim_how_title">What will happen</string>
+    <string translatable="false" name="sim_how_steps">1. The payment is saved on this phone.\n2. It is encrypted into one message of up to 160 characters.\n3. The pretend bank answers in the same way.</string>
+    <string translatable="false" name="sim_no_pin">A real payment would also need approval with a UPI PIN through the bank. This prototype does not include that step.</string>
     <string translatable="false" name="sim_send">Send fake payment</string>
-    <string translatable="false" name="sim_ask">Ask pretend bank</string>
-    <string translatable="false" name="sim_ask_later">You can ask again 2 minutes after the last message</string>
+    <string translatable="false" name="sim_history_empty">Fake payments will appear here. They are kept apart from your real history.</string>
+    <string translatable="false" name="sim_payment_title">Fake payment</string>
     <string translatable="false" name="sim_waiting">Waiting for the pretend bank</string>
+    <string translatable="false" name="sim_waiting_explained">The message may be on its way, late or lost. Only the bank can say. Nothing is sent again by itself.</string>
     <string translatable="false" name="sim_success">Simulation successful</string>
+    <string translatable="false" name="sim_success_explained">The pretend bank confirmed this payment with an encrypted reply.</string>
     <string translatable="false" name="sim_failed">Simulation failed</string>
+    <string translatable="false" name="sim_failed_explained">The pretend bank gave a final answer. No fake money was taken.</string>
     <string translatable="false" name="sim_reversed">Simulated money returned</string>
+    <string translatable="false" name="sim_reversed_explained">The pretend bank returned this payment in full.</string>
     <string translatable="false" name="sim_contradiction">The pretend bank gave conflicting answers. Check its records.</string>
-    <string translatable="false" name="sim_payment_line">%1$s to %2$s</string>
+    <string translatable="false" name="sim_progress_saved">Saved on this phone</string>
+    <string translatable="false" name="sim_progress_message">Encrypted message prepared</string>
+    <string translatable="false" name="sim_progress_waiting">No final answer yet</string>
+    <string translatable="false" name="sim_progress_answered">Answer received and verified</string>
+    <string translatable="false" name="sim_expires">Can no longer be accepted after</string>
+    <string translatable="false" name="sim_ask">Ask the pretend bank</string>
+    <string translatable="false" name="sim_ask_later">You can ask again 2 minutes after the last message</string>
 </resources>

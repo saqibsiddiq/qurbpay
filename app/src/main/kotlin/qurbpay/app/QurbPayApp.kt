@@ -18,12 +18,13 @@ fun QurbPayApp(viewModel: PaymentViewModel) {
         BackHandler(enabled = viewModel.screen != Screen.Scan, onBack = viewModel::back)
         when (val screen = viewModel.screen) {
             Screen.Scan -> ScanScreen(viewModel::onQrText, viewModel::enterVpa, viewModel::showHistory)
-            Screen.EnterVpa -> EnterVpaScreen(viewModel::onVpaEntered)
+            Screen.EnterVpa -> EnterVpaScreen(viewModel::onVpaEntered, viewModel::back)
             is Screen.Rejected -> MessageScreen(
                 title = stringResource(R.string.rejected_title),
                 message = stringResource(screen.error.message()),
                 action = stringResource(R.string.scan_again),
                 onAction = viewModel::scan,
+                tone = Tone.REFUSED,
             )
             is Screen.Review -> ReviewScreen(screen, viewModel::onAmountEntered, viewModel::scan)
             is Screen.Confirm -> ConfirmScreen(screen, viewModel::openDialer, viewModel::back)

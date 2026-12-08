@@ -6,13 +6,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -24,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.text.DateFormat
@@ -51,41 +51,53 @@ fun HistoryScreen(
         )
         return
     }
-    LazyColumn(Modifier.fillMaxSize().safeDrawingPadding()) {
-        item { PageTitle(R.string.history, Modifier.padding(24.dp)) }
-        items(attempts, key = PaymentAttempt::id) { attempt ->
-            Column(Modifier.fillMaxWidth().clickable { onOpen(attempt.id) }.padding(horizontal = 24.dp, vertical = 16.dp)) {
-                Row {
-                    Text(
-                        // Anyone can put any name in a QR code, so the UPI ID identifies the payment.
-                        maskMobileNumbers(attempt.payeeVpa),
-                        Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        formatRupees(attempt.amountPaise),
-                        Modifier.padding(start = 12.dp),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
-                Text(stringResource(attempt.statusLabel()), style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    formatTime(attempt.createdAtMillis),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        TopBar(R.string.history, onScan)
+        LazyColumn {
+            items(attempts, key = PaymentAttempt::id) { attempt ->
+                PaymentRow(
+                    tone = attempt.tone(),
+                    // Anyone can put any name in a QR code, so the UPI ID identifies the payment.
+                    payee = maskMobileNumbers(attempt.payeeVpa),
+                    amountPaise = attempt.amountPaise,
+                    status = stringResource(attempt.statusLabel()),
+                    atMillis = attempt.createdAtMillis,
+                    onClick = { onOpen(attempt.id) },
                 )
             }
-            HorizontalDivider()
+            item {
+                DeleteButton(
+                    label = R.string.delete_all,
+                    question = R.string.delete_all_question,
+                    warning = if (attempts.any { it.isUnresolved }) R.string.delete_unresolved_warning else null,
+                    onDelete = onDeleteAll,
+                    modifier = Modifier.padding(20.dp),
+                )
+            }
         }
-        item {
-            DeleteButton(
-                label = R.string.delete_all,
-                question = R.string.delete_all_question,
-                warning = if (attempts.any { it.isUnresolved }) R.string.delete_unresolved_warning else null,
-                onDelete = onDeleteAll,
-                modifier = Modifier.padding(24.dp),
+    }
+}
+
+@Composable
+fun PaymentRow(tone: Tone, payee: String, amountPaise: Long, status: String, atMillis: Long, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 14.dp)) {
+        ToneSymbol(tone)
+        Column(Modifier.weight(1f).padding(start = 14.dp)) {
+            Row {
+                Text(
+                    payee,
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(formatRupees(amountPaise), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.titleMedium)
+            }
+            Text(status, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                formatTime(atMillis),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -129,26 +141,27 @@ fun AttemptScreen(
     onDelete: () -> Unit,
     onDone: () -> Unit,
 ) {
-    ScrollingPage(attempt.statusLabel()) {
-        attempt.explanation()?.let { Notice(stringResource(it)) }
-        Detail(R.string.label_amount, formatRupees(attempt.amountPaise), style = MaterialTheme.typography.titleLarge)
-        Detail(R.string.label_vpa, maskMobileNumbers(attempt.payeeVpa))
-        attempt.payeeName?.let { Detail(R.string.label_name, maskMobileNumbers(it)) }
-        Detail(R.string.label_started, formatTime(attempt.createdAtMillis))
+    Page(R.string.history, onDone, actions = { MainButton(R.string.done, onDone) }) {
+        StatusPanel(
+            attempt.tone(),
+            stringResource(attempt.statusLabel()),
+            attempt.explanation()?.let { stringResource(it) },
+        )
+        Panel {
+            Detail(R.string.label_amount, formatRupees(attempt.amountPaise), style = MaterialTheme.typography.displaySmall)
+            Detail(R.string.label_vpa, maskMobileNumbers(attempt.payeeVpa))
+            attempt.payeeName?.let { Detail(R.string.label_name, maskMobileNumbers(it)) }
+            Detail(R.string.label_started, formatTime(attempt.createdAtMillis))
+        }
         if (attempt.needsUserReport()) {
-            Text(stringResource(R.string.report_prompt), style = MaterialTheme.typography.titleMedium)
-            if (attempt.userReport != UserReport.SAYS_PAID) {
-                OutlinedButton({ onReport(UserReport.SAYS_PAID) }, Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.report_paid))
-                }
-            }
-            if (attempt.userReport != UserReport.SAYS_NOT_PAID) {
-                OutlinedButton({ onReport(UserReport.SAYS_NOT_PAID) }, Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.report_not_paid))
+            Panel {
+                Text(stringResource(R.string.report_prompt), style = MaterialTheme.typography.titleMedium)
+                if (attempt.userReport != UserReport.SAYS_PAID) ReportButton(R.string.report_paid) { onReport(UserReport.SAYS_PAID) }
+                if (attempt.userReport != UserReport.SAYS_NOT_PAID) {
+                    ReportButton(R.string.report_not_paid) { onReport(UserReport.SAYS_NOT_PAID) }
                 }
             }
         }
-        Button(onDone, Modifier.fillMaxWidth()) { Text(stringResource(R.string.done)) }
         DeleteButton(
             label = R.string.delete_one,
             question = R.string.delete_one_question,
@@ -158,11 +171,27 @@ fun AttemptScreen(
     }
 }
 
+@Composable
+private fun ReportButton(@StringRes label: Int, onClick: () -> Unit) {
+    OutlinedButton(onClick, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) {
+        Text(stringResource(label), textAlign = TextAlign.Center)
+    }
+}
+
 fun formatTime(millis: Long): String =
     DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(millis))
 
 private fun PaymentAttempt.needsUserReport() =
     state == PaymentState.AWAITING_AUTHORIZATION || state == PaymentState.UNKNOWN
+
+private fun PaymentAttempt.tone(): Tone = when (state) {
+    PaymentState.AWAITING_AUTHORIZATION, PaymentState.UNKNOWN -> if (userReport == null) Tone.UNCERTAIN else Tone.NOTE
+    PaymentState.SUBMITTED, PaymentState.PENDING -> Tone.UNCERTAIN
+    PaymentState.SUCCESS -> Tone.CONFIRMED
+    PaymentState.FAILED -> Tone.REFUSED
+    PaymentState.REVERSED -> Tone.RETURNED
+    PaymentState.CREATED, PaymentState.CANCELLED -> Tone.NOTE
+}
 
 /** A user's own note is worded as theirs, never as a confirmed result. */
 @StringRes

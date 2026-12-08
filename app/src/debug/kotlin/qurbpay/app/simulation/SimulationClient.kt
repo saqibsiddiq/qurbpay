@@ -16,6 +16,22 @@ import qurbpay.simulation.PayRequest
 import qurbpay.simulation.PhoneCodec
 import qurbpay.simulation.StatusRequest
 
+interface SimulationGateway {
+    /** Newest first. */
+    val payments: Flow<List<SimPaymentRow>>
+
+    /** Null until the phone is linked to the simulated bank. */
+    val deviceId: Flow<Long?>
+
+    /** Sends a payment exactly once and returns its ID. If it is lost, only [askStatus] can find out. */
+    suspend fun pay(payee: String, amountPaise: Long): String
+
+    suspend fun askStatus(txn: String)
+
+    /** Takes in whatever the relay has left. */
+    suspend fun receive()
+}
+
 /**
  * Exchanges encrypted messages with the simulated bank through files in this app's private storage.
  * The relay on the laptop moves them over ADB, which Android allows for debug builds only.
@@ -24,7 +40,7 @@ class SimulationClient(
     context: Context,
     private val name: String = "simulation",
     private val now: () -> Long = { System.currentTimeMillis() / 1000 },
-) {
+) : SimulationGateway {
     private val directory = File(context.filesDir, name)
     private val inbox = File(directory, "inbox")
     private val outbox = File(directory, "outbox")
@@ -36,11 +52,12 @@ class SimulationClient(
     /** Stops a new enrolment from swapping keys while a message is being written or read. */
     private val mutex = Mutex()
 
-    val payments: Flow<List<SimPaymentRow>> = dao.observePayments()
-    val deviceId: Flow<Long?> = dao.observeDeviceId()
+    override val payments: Flow<List<SimPaymentRow>> = dao.observePayments()
+    override val deviceId: Flow<Long?> = dao.observeDeviceId()
 
-    /** Sends a payment exactly once. If it is lost, only [askStatus] can find out. */
-    suspend fun pay(payee: String, amountPaise: Long, ttlSeconds: Int = DEFAULT_TTL_SECONDS): String = locked {
+    override suspend fun pay(payee: String, amountPaise: Long): String = pay(payee, amountPaise, DEFAULT_TTL_SECONDS)
+
+    suspend fun pay(payee: String, amountPaise: Long, ttlSeconds: Int): String = locked {
         val request = PayRequest(UUID.randomUUID(), now(), ttlSeconds, amountPaise, payee)
         val message = codec().seal(request)
         val txn = request.txn.toString()
@@ -50,14 +67,14 @@ class SimulationClient(
         txn
     }
 
-    suspend fun askStatus(txn: String) = locked {
+    override suspend fun askStatus(txn: String) = locked {
         val message = codec().seal(StatusRequest(UUID.fromString(txn), now(), DEFAULT_TTL_SECONDS))
         dao.insert(SentMessageRow(message.nonce, txn))
         send(message.text)
     }
 
-    /** Takes in whatever the relay has left. Safe to repeat after a crash, because old results are ignored. */
-    suspend fun receive() = locked {
+    /** Safe to repeat after a crash, because old results are ignored. */
+    override suspend fun receive() = locked {
         importEnrolment()
         for (file in inbox.listFiles { file -> file.extension == "sms" }.orEmpty().sortedBy(File::lastModified)) {
             if (file.length() <= PhoneCodec.MAX_CHARS && dao.deviceId() != null) {
