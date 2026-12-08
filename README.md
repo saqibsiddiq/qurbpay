@@ -1,6 +1,6 @@
 # QurbPay
 
-QurbPay is an open-source Android project for preparing UPI payments when Wi-Fi and mobile data are unavailable. The current Android app scans a UPI QR code offline or takes a typed UPI ID, checks the amount, and opens the phone app at `*99#` for the user to pay through their bank's menu. It keeps a local history and never reports a payment as successful, because it cannot see the result. A simulated bank for encrypted SMS tests runs on a laptop with synthetic money. The phone side of that simulation and other channels are planned.
+QurbPay is an open-source Android project for preparing UPI payments when Wi-Fi and mobile data are unavailable. The current Android app scans a UPI QR code offline or takes a typed UPI ID, checks the amount, and opens the phone app at `*99#` for the user to pay through their bank's menu. It keeps a local history and never reports a payment as successful, because it cannot see the result. A simulated bank for encrypted SMS tests runs on a laptop with synthetic money. The debug build includes a separate simulation app that talks to it through a laptop relay. Real SMS transport and other channels are planned.
 
 Bank-confirmed payments over cellular require an authorised integration. The project has no production integration or certification. No real transactions were executed.
 
@@ -17,7 +17,7 @@ Bank-confirmed payments over cellular require an authorised integration. The pro
 Needs JDK 21 (17 or later should work) and an Android SDK with `platforms;android-37.1` and `build-tools;36.0.0`. Put `sdk.dir=/path/to/Sdk` in `local.properties`, then run from the repository root:
 
 ```sh
-./gradlew :payment-core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+./gradlew :payment-core:test :simulation-protocol:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 

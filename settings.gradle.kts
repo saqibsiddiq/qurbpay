@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "qurbpay"
-include(":payment-core", ":app")
+include(":payment-core", ":simulation-protocol", ":app")

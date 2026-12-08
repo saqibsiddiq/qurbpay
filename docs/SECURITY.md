@@ -26,3 +26,10 @@ Store minimal local history in private app storage. Disable or explicitly exclud
 - The ledger and audit log refuse updates and deletions through SQL triggers. This guards against defects, not against someone who can edit the database file.
 - Limits apply per payment, per day and per device message rate. Status replies can be triggered by replaying a recent request, which reveals nothing readable and moves no money.
 - There is no forward secrecy: someone who records messages and later obtains a key can read them.
+
+## Implemented controls (phone side of the simulation)
+
+- Keys are imported into Android Keystore. The app cannot read them back, and each works in one direction only. The enrolment file is deleted after import, but flash storage may keep traces, and the laptop keeps its own copy until the user deletes it.
+- A reply is used only if it authenticates, answers a message this phone sent, and matches the transaction and amount. Contradictions are flagged and never applied.
+- Enrolling again erases earlier fake payments. A new identity would be told that the bank never saw them, which would look like proof of failure.
+- ADB can read a debug build's private storage, including its history. Use debug builds for testing only.

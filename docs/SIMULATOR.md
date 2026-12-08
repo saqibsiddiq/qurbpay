@@ -15,6 +15,25 @@ go run . serve
 
 Amounts are in paise. `data/` holds the database, gateway token and keys, and is ignored by Git. Run `go test -race ./...` for the tests and `go run . verify` to recompute the books.
 
+## Connect a phone
+
+The debug build installs a second icon, **QurbPay Simulation**. It has its own database and keys, and is absent from release builds. With the phone connected over ADB and the bank running, start the relay in another terminal from `simulator/`:
+
+```sh
+go run ./relay -enrol data/enrolment-s23.json
+```
+
+`-enrol` installs the keys and erases the phone's earlier fake payments, so leave it out next time. Add `-loss 0.3 -duplicate 0.3 -delay 10s` to imitate a bad network.
+
+The app writes each encrypted message to its private storage. The relay moves it to the bank and puts the reply back, using ADB's access to debug builds. The app therefore needs no internet or SMS permission. Any phone network between the two is only imitated.
+
+To repeat the automated test, install the debug and test APKs, start the bank with a fresh `-data` directory, then run:
+
+```sh
+go run ./relay -data DIR -dir simulation-test -enrol DIR/enrolment.json -loss 0.3 -duplicate 0.3 -delay 5s
+adb shell am instrument -w -r -e relay true -e class qurbpay.app.simulation.SimulationRelayTest org.qurbpay.app.debug.test/androidx.test.runner.AndroidJUnitRunner
+```
+
 ## Message format
 
 Each message is one SMS of at most 160 basic GSM-7 characters: `QPSIM1:` followed by unpadded base64url of device ID (4 bytes), nonce (12) and AES-256-GCM output. The prefix, direction and device ID are authenticated. Numbers are big-endian.

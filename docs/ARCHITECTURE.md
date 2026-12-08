@@ -24,6 +24,10 @@ Room stores two tables: `attempt` holds the current state and `state_change` is 
 
 The option is not offered above ₹5,000, the [per-payment limit in bank FAQs](https://www.punjabandsind.bank.in/content/faq-nuup), or when the QR has a `tr` reference, because the menu cannot carry it.
 
+### Simulation
+
+`simulation-protocol` is plain Kotlin and holds the message format and the rules for judging replies. The client, its Room database and its screen live in the app's debug source set, so the release build cannot contain them. Simulated payments use the same state machine as real ones, with the pretend bank as the payment authority.
+
 ## Implemented parser rules
 
 The parser follows the NPCI UPI Linking Specification 1.6 (draft, November 2017), read from a [third-party mirror](https://www.labnol.org/files/linking.pdf). Check it against a current official copy before any real integration.

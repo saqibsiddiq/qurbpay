@@ -63,6 +63,8 @@ room {
 
 dependencies {
     implementation(project(":payment-core"))
+    // Fake money must never reach a release build.
+    debugImplementation(project(":simulation-protocol"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)

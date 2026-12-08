@@ -93,6 +93,28 @@ Observed 2026-12-08 on the laptop with Go 1.27.4 and modernc.org/sqlite 1.64.0. 
 | Deliberate faults | 8 safety rules were broken one at a time. Three first went unnoticed and one attempt did not compile. After tests were added or tightened, all 8 were detected. |
 | Known advisories | OSV found none in the 8 linked modules or the Go 1.27.4 standard library. |
 
+## Actual results for the phone side of the simulation
+
+Observed 2026-12-08 with the S23 connected over wireless ADB. Messages travelled through the relay, **not by SMS**, and the phone's Wi-Fi was on.
+
+| Check | Observation |
+| --- | --- |
+| JVM tests | 50 of 50 passed, including 12 new ones. The Kotlin client produces the Go bank's sample requests byte for byte and reads its sample reply. |
+| End to end on the S23 | 3 of 3 runs passed with 15 payments each, 30% of messages lost, 30% of the rest duplicated and delays up to 5 or 12 seconds. The client was closed and reopened from storage while payments were in flight. |
+| Phone compared with bank | Equal in every run: 9, 7 and 11 payments of ₹1 counted on the phone, and 900, 700 and 1100 paise received by the shop. The books balanced each time. |
+| Android Keystore | Importing, encrypting and decrypting worked on the S23. Whether the keys are held in secure hardware was not checked. |
+| Release APK | Contains none of the simulation's activity, strings or protocol prefix. Permissions are unchanged in both builds. |
+| History database tests on the S23 | 5 of 5 passed again. |
+| Simulation screen | **Not yet tested** beyond opening. The end-to-end test does not use the screen. |
+
+### Simulation screen check to run
+
+1. Start the bank and the relay as described in [SIMULATOR.md](SIMULATOR.md), then open **QurbPay Simulation**. A payment form appears.
+2. Send 10 to `shop@sandbox`. It changes from waiting to **Simulation successful** within a few seconds.
+3. Send 2000. It fails, because the pretend account holds ₹1,000.
+4. Stop the relay and send 5. It keeps waiting. Start the relay again without `-enrol`. It succeeds.
+5. Open the normal QurbPay. Its history shows none of these payments.
+
 ## Expected results and coverage to implement
 
 | Case | Layer and expected result |
