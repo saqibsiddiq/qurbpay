@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Draft. Kept out of release builds until a fluent speaker has checked docs/translations/hindi-review.md. -->
+<!-- Reviewed by a person. Record any change to the meaning in docs/translations/hindi-review.md. -->
 <resources>
     <string name="scan_prompt">कैमरा UPI QR कोड के सामने रखें</string>
     <string name="scan_offline">इंटरनेट के बिना भी काम करता है</string>
