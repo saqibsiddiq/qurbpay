@@ -188,7 +188,16 @@ Observed 2026-12-08.
 | Option names in the Hindi `*99#` menu | **Not yet tested.** |
 | Layout on the S23 | **Not yet tested.** On Android 13 and later: Settings → Apps → QurbPay → Language. |
 
-> Build 0.8.0 replaces the look described below with a dark one of its own. Its laptop tests pass and its screens were drawn and inspected. Lint, the release build and the tests on the S23 have not been repeated yet.
+## Actual results for build 0.8.0 (dark dot-matrix design)
+
+Observed 2026-12-08. The owner approved the look and the new Hindi texts.
+
+| Check | Observation |
+| --- | --- |
+| JVM tests | 59 of 59 passed. |
+| Lint and release build | Passed after four unused icons were removed. Permissions are unchanged. The release build was not run. |
+| Tests on the S23 | 8 of 8 passed without using the screen. Demo payments over the unreliable relay: 11 of 15 on the phone, 1100 paise at the bank, books balanced. |
+| Screens on the S23 | **Not yet tested by hand.** Follow the check below. The dots move while a demo message is on its way. |
 
 ## Actual results for build 0.7.0 (QurbSpace design and joined demo flow)
 

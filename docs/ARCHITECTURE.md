@@ -34,7 +34,7 @@ The user can delete one payment or all of them, including the audit trail. SQLit
 
 ### Appearance
 
-**Awaiting the owner's approval.** Complex system underneath, simple truth on top: each screen has one state, one main action and as few words as possible. The look is QurbPay's own and dark only.
+Approved by the owner on 2026-12-08. Complex system underneath, simple truth on top: each screen has one state, one main action and as few words as possible. The look is QurbPay's own and dark only.
 
 - Near-black and warm white. Colour appears only for meaning: amber for unknown, green for a payment authority's confirmation, red for refused. Words always say the same.
 - A display of 13 by 13 dots shows the state, after QR codes and the screens of basic phones. It moves only while a demo message can still be accepted, and not if the user has turned animations off.

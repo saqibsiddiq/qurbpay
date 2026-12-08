@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Reviewed by a person, except the last group. See docs/translations/hindi-review.md. -->
+<!-- Reviewed by a person. Record any change to the meaning in docs/translations/hindi-review.md. -->
 <resources>
     <string name="camera_needed">QR कोड स्कैन करने के लिए QurbPay को कैमरा चाहिए। तस्वीरें इसी फ़ोन में रहती हैं और सेव नहीं की जातीं।</string>
     <string name="allow_camera">कैमरे की अनुमति दें</string>

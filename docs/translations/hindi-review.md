@@ -1,6 +1,6 @@
 # Hindi review
 
-Written by an AI assistant and approved by the project's developer. Included in release builds since version 0.5.0. Version 0.7.0 has texts that still await review.
+Written by an AI assistant and approved by the project's developer. Included in release builds since version 0.5.0.
 
 For the reviewer: people will read this while paying, perhaps in a hurry. Please check that each text is correct, natural and impossible to misread. Simple words are better than formal ones.
 
@@ -14,9 +14,9 @@ Pre-checked on 2026-12-08 with a second AI assistant. This is not the human revi
 
 Still open, to be answered by testing: does the \*99# menu show "Send Money" in English when the user has chosen Hindi? If not, the step must name the Hindi option too.
 
-## Awaiting review, version 0.7.0
+## Added with the redesign
 
-The redesign uses far fewer words. These texts are new or shortened and **have not been checked by a person yet**. Do not release the app until they are.
+The redesign uses far fewer words. These texts are new or shortened. Approved by the project's developer on 2026-12-08.
 
 | English | Hindi | Where |
 | --- | --- | --- |
