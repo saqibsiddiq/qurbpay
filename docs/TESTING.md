@@ -188,6 +188,8 @@ Observed 2026-12-08.
 | Option names in the Hindi `*99#` menu | **Not yet tested.** |
 | Layout on the S23 | **Not yet tested.** On Android 13 and later: Settings → Apps → QurbPay → Language. |
 
+> Build 0.8.0 replaces the look described below with a dark one of its own. Its laptop tests pass and its screens were drawn and inspected. Lint, the release build and the tests on the S23 have not been repeated yet.
+
 ## Actual results for build 0.7.0 (QurbSpace design and joined demo flow)
 
 Observed 2026-12-08 on the laptop. Build 0.6.0 had a different design, which the owner rejected. It was never installed.

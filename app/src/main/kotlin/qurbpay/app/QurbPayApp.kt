@@ -2,11 +2,14 @@ package qurbpay.app
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -22,7 +25,7 @@ fun QurbPayApp(viewModel: PaymentViewModel) {
         hint = context.cellularHint()
         onPauseOrDispose { }
     }
-    EnvironmentBackground {
+    Box(Modifier.fillMaxSize()) {
         BackHandler(enabled = viewModel.screen != Screen.Home, onBack = viewModel::back)
         when (val screen = viewModel.screen) {
             Screen.Home -> HomeScreen(
@@ -34,12 +37,12 @@ fun QurbPayApp(viewModel: PaymentViewModel) {
             Screen.Scan -> ScanScreen(viewModel::onQrText, viewModel::back)
             Screen.EnterVpa -> EnterVpaScreen(viewModel::onVpaEntered, viewModel::back)
             is Screen.Rejected -> StatePage(
-                Look.ERROR,
-                R.drawable.mark_x,
+                Dots.CROSS,
+                Ui.refused,
                 stringResource(R.string.rejected_title),
                 stringResource(screen.error.message()),
                 top = { TopBar(viewModel::back) },
-            ) { PrimaryButton(R.string.scan_again, viewModel::scan, icon = R.drawable.ic_qr_code) }
+            ) { MainButton(R.string.scan_again, viewModel::scan, icon = R.drawable.ic_qr_code) }
             is Screen.Review -> ReviewScreen(screen, viewModel::onAmountEntered, viewModel::back)
             is Screen.Confirm -> ConfirmScreen(screen, hint, viewModel::openDialer, viewModel::scan, viewModel::back)
             Screen.History -> HistoryScreen(attempts, viewModel::showAttempt, viewModel::deleteAll, viewModel::back)

@@ -40,7 +40,7 @@ import qurbpay.payment.UpiDraftParser
 import qurbpay.payment.UserReport
 import qurbpay.payment.UssdBlocker
 
-/** Draws every screen on the computer, in both languages and themes. The pictures are in app/build/screens. */
+/** Draws every screen on the computer, in both languages. The pictures are in app/build/screens. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], application = android.app.Application::class)
@@ -132,10 +132,10 @@ class ScreenRenderTest {
     }
 
     @Test
-    fun realAppInBothLanguagesAndThemes() {
-        for ((suffix, qualifiers) in listOf("en" to "en-w384dp-h832dp-notnight-xhdpi", "hi-dark" to "hi-w384dp-h832dp-night-xhdpi")) {
+    fun realAppInBothLanguages() {
+        for ((suffix, qualifiers) in listOf("en" to "en-w384dp-h832dp-xhdpi", "hi" to "hi-w384dp-h832dp-xhdpi")) {
             for ((name, content) in realScreens) {
-                draw("$name-$suffix", qualifiers) { QurbPayTheme { EnvironmentBackground { content() } } }
+                draw("$name-$suffix", qualifiers) { QurbPayTheme { content() } }
             }
         }
     }
@@ -145,14 +145,14 @@ class ScreenRenderTest {
     fun largeTextOnASmallPhone() {
         RuntimeEnvironment.setFontScale(1.6f)
         for (name in listOf("home-check", "review-typed", "pay-again", "history", "outcome")) {
-            draw("$name-large", "hi-w340dp-h680dp-notnight-xhdpi") { QurbPayTheme { EnvironmentBackground { realScreens.getValue(name)() } } }
+            draw("$name-large", "hi-w340dp-h680dp-xhdpi") { QurbPayTheme { realScreens.getValue(name)() } }
         }
     }
 
     @Test
     fun simulation() {
         for ((name, content) in simulationScreens) {
-            draw(name, "en-w384dp-h832dp-notnight-xhdpi") { QurbPayTheme { SimulationFrame { content() } } }
+            draw(name, "en-w384dp-h832dp-xhdpi") { QurbPayTheme { SimulationFrame { content() } } }
         }
     }
 }

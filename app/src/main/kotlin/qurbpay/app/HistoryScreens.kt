@@ -1,6 +1,5 @@
 package qurbpay.app
 
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -9,11 +8,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,10 +21,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -41,24 +40,19 @@ import qurbpay.payment.maskMobileNumbers
 fun HistoryScreen(attempts: List<PaymentAttempt>?, onOpen: (String) -> Unit, onDeleteAll: () -> Unit, onBack: () -> Unit) {
     if (attempts == null) return
     if (attempts.isEmpty()) {
-        StatePage(
-            Look.NEUTRAL,
-            R.drawable.mark_qr_code,
-            stringResource(R.string.history),
-            stringResource(R.string.history_empty),
-            top = { TopBar(onBack) },
-        ) { PrimaryButton(R.string.done, onBack) }
+        StatePage(Dots.NOTE, Ui.quiet, stringResource(R.string.history), stringResource(R.string.history_empty), top = { TopBar(onBack) }) {
+            MainButton(R.string.done, onBack)
+        }
         return
     }
     var asking by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        TopBar(onBack, R.string.history) { IconAction(R.drawable.ic_trash, R.string.delete, { asking = true }) }
+        TopBar(onBack) { IconAction(R.drawable.ic_trash, R.string.delete, { asking = true }) }
         LazyColumn {
+            item { BigWords(stringResource(R.string.history), Modifier.padding(horizontal = Ui.gutter, vertical = 12.dp)) }
             items(attempts, key = PaymentAttempt::id) { attempt ->
-                val (look, icon) = attempt.look()
                 PaymentRow(
-                    look,
-                    icon,
+                    attempt.look().second,
                     // Anyone can put any name in a QR code, so the UPI ID identifies the payment.
                     maskMobileNumbers(attempt.payeeVpa),
                     stringResource(attempt.status()),
@@ -78,20 +72,18 @@ fun HistoryScreen(attempts: List<PaymentAttempt>?, onOpen: (String) -> Unit, onD
 }
 
 @Composable
-fun PaymentRow(look: Look, @DrawableRes icon: Int, payee: String, status: String, amountPaise: Long, atMillis: Long, onClick: () -> Unit) {
+fun PaymentRow(color: Color, payee: String, status: String, amountPaise: Long, atMillis: Long, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 64.dp).padding(horizontal = Qurb.gutter, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = Ui.gutter, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Tile(look, icon)
         Column(Modifier.weight(1f)) {
-            Text(payee, style = Qurb.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(status, style = Qurb.quiet, color = if (look == Look.ATTENTION) look.tint else Qurb.colors.text2)
+            Text(payee, style = Ui.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Tag(status, color)
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text(formatRupees(amountPaise), style = Qurb.name)
-            Text(formatDay(atMillis), style = Qurb.meta, color = Qurb.colors.text3)
+            Text(formatRupees(amountPaise), style = Ui.name)
+            Text(formatDay(atMillis), style = Ui.small, color = Ui.faint)
         }
     }
 }
@@ -100,26 +92,22 @@ fun PaymentRow(look: Look, @DrawableRes icon: Int, payee: String, status: String
 @Composable
 fun AttemptScreen(attempt: PaymentAttempt, onReport: (UserReport) -> Unit, onDelete: () -> Unit, onBack: () -> Unit) {
     var asking by rememberSaveable { mutableStateOf(false) }
-    val (look, icon) = attempt.look()
+    val (dots, color) = attempt.look()
     StatePage(
-        look,
-        icon,
+        dots,
+        color,
         stringResource(attempt.status()),
         attempt.line()?.let { stringResource(it) },
         top = { TopBar(onBack) { IconAction(R.drawable.ic_trash, R.string.delete, { asking = true }) } },
-        below = {
-            Text(formatRupees(attempt.amountPaise), Modifier.padding(top = 32.dp), style = Qurb.title)
-            Text(maskMobileNumbers(attempt.payeeVpa), Modifier.padding(top = 2.dp), color = Qurb.colors.text2, textAlign = TextAlign.Center)
-            Text(formatTime(attempt.createdAtMillis), Modifier.padding(top = 2.dp), style = Qurb.meta, color = Qurb.colors.text3)
-        },
+        more = { PaymentFacts(attempt.amountPaise, maskMobileNumbers(attempt.payeeVpa), attempt.createdAtMillis) },
     ) {
         if (attempt.isOpen()) {
-            EqualPair(
-                { SecondaryButton(R.string.not_paid, { onReport(UserReport.SAYS_NOT_PAID) }, it, R.drawable.ic_x, attempt.userReport != UserReport.SAYS_NOT_PAID) },
-                { SecondaryButton(R.string.paid, { onReport(UserReport.SAYS_PAID) }, it, R.drawable.ic_check, attempt.userReport != UserReport.SAYS_PAID) },
+            TwoButtons(
+                { OtherButton(R.string.not_paid, { onReport(UserReport.SAYS_NOT_PAID) }, it, enabled = attempt.userReport != UserReport.SAYS_NOT_PAID) },
+                { OtherButton(R.string.paid, { onReport(UserReport.SAYS_PAID) }, it, enabled = attempt.userReport != UserReport.SAYS_PAID) },
             )
         }
-        PrimaryButton(R.string.done, onBack)
+        MainButton(R.string.done, onBack)
     }
     if (asking) {
         DeleteDialog(R.string.delete_one_question, attempt.isUnresolved, { asking = false }) {
@@ -127,6 +115,13 @@ fun AttemptScreen(attempt: PaymentAttempt, onReport: (UserReport) -> Unit, onDel
             onDelete()
         }
     }
+}
+
+@Composable
+fun PaymentFacts(amountPaise: Long, payee: String, atMillis: Long) {
+    Text(formatRupees(amountPaise), Modifier.padding(top = 28.dp), style = Ui.value)
+    Text(payee, color = Ui.quiet)
+    Text(formatTime(atMillis), style = Ui.small, color = Ui.faint)
 }
 
 @Composable
@@ -138,17 +133,15 @@ private fun DeleteDialog(@StringRes question: Int, hasUnresolved: Boolean, onKee
 @Composable
 fun DeleteQuestion(@StringRes question: Int, hasUnresolved: Boolean, onKeep: () -> Unit, onDelete: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().background(Qurb.colors.surface, Qurb.sheet).padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        Modifier.fillMaxWidth().background(Ui.raised, RoundedCornerShape(28.dp)).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        StatusMark(Look.ERROR, R.drawable.mark_trash, size = 72.dp)
-        Text(stringResource(question), Modifier.semantics { heading() }, style = Qurb.title, textAlign = TextAlign.Center)
-        Text(stringResource(R.string.delete_permanent), color = Qurb.colors.text2, textAlign = TextAlign.Center)
-        if (hasUnresolved) Attention(stringResource(R.string.delete_unresolved_warning))
-        EqualPair(
-            { SecondaryButton(R.string.keep, onKeep, it) },
-            { PrimaryButton(R.string.delete, onDelete, it, color = Qurb.colors.error) },
+        Text(stringResource(question), Modifier.semantics { heading() }, style = Ui.value)
+        Text(stringResource(R.string.delete_permanent), color = Ui.quiet)
+        if (hasUnresolved) Text(stringResource(R.string.delete_unresolved_warning), color = Ui.unknown)
+        TwoButtons(
+            { MainButton(R.string.keep, onKeep, it, color = Ui.faint) },
+            { MainButton(R.string.delete, onDelete, it, color = Ui.refused) },
         )
     }
 }
@@ -161,14 +154,14 @@ private fun formatDay(millis: Long): String = DateFormat.getDateInstance(DateFor
 /** No authority has answered, so only the user can say more. */
 private fun PaymentAttempt.isOpen() = state == PaymentState.AWAITING_AUTHORIZATION || state == PaymentState.UNKNOWN
 
-private fun PaymentAttempt.look(): Pair<Look, Int> = when (state) {
+private fun PaymentAttempt.look(): Pair<Dots, Color> = when (state) {
     PaymentState.AWAITING_AUTHORIZATION, PaymentState.UNKNOWN ->
-        if (userReport == null) Look.ATTENTION to R.drawable.mark_question else Look.NEUTRAL to R.drawable.mark_pencil_simple
-    PaymentState.SUBMITTED, PaymentState.PENDING -> Look.ATTENTION to R.drawable.mark_question
-    PaymentState.SUCCESS -> Look.HEALTHY to R.drawable.mark_check
-    PaymentState.FAILED -> Look.ERROR to R.drawable.mark_x
-    PaymentState.REVERSED -> Look.NEUTRAL to R.drawable.mark_arrow_counter_clockwise
-    PaymentState.CREATED, PaymentState.CANCELLED -> Look.NEUTRAL to R.drawable.mark_x
+        if (userReport == null) Dots.QUESTION to Ui.unknown else Dots.NOTE to Ui.quiet
+    PaymentState.SUBMITTED, PaymentState.PENDING -> Dots.QUESTION to Ui.unknown
+    PaymentState.SUCCESS -> Dots.CHECK to Ui.confirmed
+    PaymentState.FAILED -> Dots.CROSS to Ui.refused
+    PaymentState.REVERSED -> Dots.BACK to Ui.quiet
+    PaymentState.CREATED, PaymentState.CANCELLED -> Dots.CROSS to Ui.quiet
 }
 
 /** A user's own note is worded as theirs, never as a confirmed result. */

@@ -6,6 +6,7 @@
     <string name="menu_code" translatable="false">*99#</string>
     <string name="menu_send_money" translatable="false">Send Money</string>
     <string name="menu_upi_id" translatable="false">UPI ID</string>
+    <string name="menu_pin" translatable="false">UPI PIN</string>
 
     <string name="camera_needed">QurbPay needs the camera to scan QR codes. Images stay on this phone and are not saved.</string>
     <string name="allow_camera">Allow camera</string>
