@@ -79,6 +79,20 @@ Use fixture codes and made-up addresses only. Do not enter a UPI PIN.
 8. Check the screens in light and dark themes.
 9. Optional: call `*99#`, note whether a menu appears and what its options are, then cancel.
 
+## Actual results for the simulated bank
+
+Observed 2026-12-08 on the laptop with Go 1.27.4 and modernc.org/sqlite 1.64.0. All messages were simulated. No SMS was sent and no phone was involved.
+
+| Check | Observation |
+| --- | --- |
+| Go tests with race detection | 30 of 30 top-level tests passed. |
+| Unreliable network | 400 payments with 30% of messages lost, 30% duplicated and delays up to 20 minutes. Every payment resolved, phone and bank agreed on each one, and no account was charged twice. Passed with 7 random seeds. |
+| Server killed during payments | The real program was killed 8 times while handling 18 payments. In one round the bank had made 13 payments but only 12 answers got out. After resending everything, each payment was charged once and the books balanced. This covers a killed process, not a power failure. |
+| Altered messages | Every single-character change to a sample payment, and every truncation, was rejected. |
+| Fuzzing | 30 seconds on each of 2 targets without a failure. |
+| Deliberate faults | 8 safety rules were broken one at a time. Three first went unnoticed and one attempt did not compile. After tests were added or tightened, all 8 were detected. |
+| Known advisories | OSV found none in the 8 linked modules or the Go 1.27.4 standard library. |
+
 ## Expected results and coverage to implement
 
 | Case | Layer and expected result |

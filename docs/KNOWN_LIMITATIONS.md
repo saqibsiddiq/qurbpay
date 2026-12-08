@@ -14,3 +14,5 @@
 - Generic UPI intent acceptance for arbitrary merchant QRs remains unverified. Partner reconciliation usually requires its original order/reference.
 - GSPay/PhonePe's results apply to supported devices and their integration. The applicable authorised Android service contract remains outstanding.
 - Programmatic SMS requires a compatible install and permissions. Physical trials need a second controlled endpoint and SMS-capable plans.
+- The simulated bank has not exchanged a message with a phone. Real SMS size, delay and filtering are untested.
+- The simulated bank decides immediately and never reports a pending payment.

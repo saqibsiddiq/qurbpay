@@ -18,3 +18,11 @@ Store minimal local history in private app storage. Disable or explicitly exclud
 - The app's own code path cannot set SUBMITTED, PENDING, SUCCESS or REVERSED. Tests check every combination.
 - History and result screens hide all but the last four digits of mobile numbers. The full UPI ID is stored, and shown before payment so the user can check it.
 - Copying a UPI ID places it on the system clipboard, where the app in front can read it. This happens only when the user taps Copy.
+
+## Implemented controls (simulated bank)
+
+- The server listens only on loopback addresses and requires a random gateway token. It never receives phone numbers and does not log message text or keys.
+- Device keys are stored unencrypted in a database readable only by the current user. Anyone with that access, including the laptop's administrator, can forge messages and alter the books. This is acceptable only for synthetic money.
+- The ledger and audit log refuse updates and deletions through SQL triggers. This guards against defects, not against someone who can edit the database file.
+- Limits apply per payment, per day and per device message rate. Status replies can be triggered by replaying a recent request, which reveals nothing readable and moves no money.
+- There is no forward secrecy: someone who records messages and later obtains a key can read them.

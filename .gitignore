@@ -29,3 +29,8 @@ secrets/
 *.db
 *.sqlite
 *.log
+
+# Simulated bank: database, gateway token, device keys and binary
+simulator/data/
+simulator/simulator
+enrolment*.json
