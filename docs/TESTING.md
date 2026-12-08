@@ -128,7 +128,7 @@ Observed 2026-12-08. No UPI app was opened and no payment was made.
 | APK permissions | `CAMERA` and the new `ACCESS_NETWORK_STATE`. Still no `INTERNET`. |
 | Release APK | Has no manifest entry for finding UPI apps. Not run. |
 | Known advisories | OSV found none in 136 release libraries. |
-| GPay with a fixture code | Reported by the user: GPay opened and would not pay. This is expected for an address that does not exist. The exact message was not recorded, so acceptance of a real shop code is unproven. |
+| GPay with a fixture code | Reported by the user: GPay opened and would not pay. This is expected for an address that does not exist. The exact message was not recorded. UPI rules also bar links of this kind for individuals and most small shops, so a real shop code may be refused too. |
 | BHIM with a fixture code | Reported by the user: BHIM does not work while Android's Developer options are on. Testing it means turning them off, which also disconnects ADB. |
 | WhatsApp, channel order offline, and History after the upgrade | **Not confirmed.** |
 

@@ -1,8 +1,8 @@
 # Known limitations
 
-- It is not known whether SMS payment from a smartphone app would be permitted, even with a partner bank.
+- SMS payment from an installed smartphone app is not among the 123PAY forms that NPCI lists. Whether it could be approved is unknown.
 - With `*99#` the user must type the UPI ID and amount into the bank menu by hand.
-- Handing a scanned code to another UPI app is on in debug builds only. Whether each app accepts it is untested.
+- Handing a scanned code to another UPI app is on in debug builds only. UPI rules bar this route for individuals and most small shops, so expect those payments to be refused.
 - For a code without an amount, the amount in History is what the user entered in QurbPay. They could enter something else in the other app.
 - The app cannot learn the result of any real payment. It stays unknown unless the user adds a note.
 - Codes with a `tr` reference cannot use `*99#`, so they cannot be paid offline.
