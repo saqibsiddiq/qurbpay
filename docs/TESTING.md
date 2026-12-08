@@ -198,7 +198,8 @@ Observed 2026-12-08 on the laptop. Build 0.6.0 had a different design, which the
 | Screens drawn on the laptop | 56 pictures of 31 screens and sheets: the real app in English and light, Hindi and dark, and five screens in Hindi with text at 160% on a small phone. Most were inspected by eye. This found an amount that was not centred and a Hindi word that broke in two, both fixed. The camera picture is a placeholder. |
 | Lint and release build | Passed. The release APK has no trace of the demo, and its permissions are unchanged. It was not run. |
 | New Hindi texts | **Not yet reviewed by a person.** |
-| On the S23 | **Not yet tested.** |
+| Tests on the S23 | 8 of 8 passed without using the screen. Demo payments over the unreliable relay: 13 of 15 on the phone, 1300 paise at the bank, books balanced. |
+| Screens on the S23 | **Not yet tested by hand.** |
 
 ### Check to run on the S23
 
