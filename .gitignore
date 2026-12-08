@@ -1,0 +1,29 @@
+# Build outputs
+build/
+.gradle/
+*.jar
+*.apk
+*.aab
+out/
+
+# Local machine configuration (SDK paths, signing)
+local.properties
+*.keystore
+*.jks
+keystore.properties
+
+# Secrets and lab keys
+.env
+*.pem
+*.key
+secrets/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Local databases and logs
+*.db
+*.sqlite
+*.log
