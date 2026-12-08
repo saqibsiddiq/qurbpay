@@ -152,6 +152,7 @@ Use fixture codes and do not enter a UPI PIN.
 | Real SMS through Airtel, 2026-12-08 13:14 | Passed once. A fake payment of ₹200 crossed the network as SMS from the S23 to its own number, the bank accepted it, and the reply came back the same way. Phone and bank agree and the books balance. |
 | Texts in that run | 2 sent, 2 arrived, both unchanged. Request: 102 characters, about 1 second in the network. Reply: 107 characters, about 2 seconds. The network timestamp has a resolution of 1 second. |
 | Time for the user | 107 seconds from starting the payment to seeing the result, mostly spent on tapping Send. |
+| Lost payment resolved over real SMS | Passed. A payment of ₹5 never reached the bank. After it expired, the phone asked for its status by SMS, the bank answered that it had no such payment, and the phone then marked it as failed. The bank has no record of it and the books balance. 2 more texts were sent and both arrived within about 2 seconds. |
 | Conditions | Mobile data off, **Wi-Fi on** because the relay used wireless ADB. Android's SMS storage confirms that both messages were SMS and not RCS. |
 | Wi-Fi and mobile data both off, weak signal, loss over real SMS, charges | **Not yet tested.** The first needs a USB data cable. |
 

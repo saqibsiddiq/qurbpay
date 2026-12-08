@@ -1,5 +1,6 @@
 # Known limitations
 
+- It is not known whether SMS payment from a smartphone app would be permitted, even with a partner bank.
 - With `*99#` the user must type the UPI ID and amount into the bank menu by hand.
 - Handing a scanned code to another UPI app is on in debug builds only. Whether each app accepts it is untested.
 - For a code without an amount, the amount in History is what the user entered in QurbPay. They could enter something else in the other app.

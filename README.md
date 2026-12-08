@@ -10,7 +10,7 @@ Bank-confirmed payments over cellular require an authorised integration. The pro
 - [Simulated bank and SMS protocol](docs/SIMULATOR.md)
 - [Security](docs/SECURITY.md) and [threat model](docs/THREAT_MODEL.md)
 - [Samsung Galaxy S23 test plan and actual results](docs/TESTING.md)
-- [Regulatory requirements](docs/REGULATORY_REQUIREMENTS.md) and [known limitations](docs/KNOWN_LIMITATIONS.md)
+- [What real payments would require](docs/REGULATORY_REQUIREMENTS.md) and [known limitations](docs/KNOWN_LIMITATIONS.md)
 
 ## Build and test
 
