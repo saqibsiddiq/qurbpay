@@ -20,4 +20,3 @@
 - The simulated bank decides immediately and never reports a pending payment.
 - The real SMS mode uses one phone for both ends. It tests the operator's network, but not delivery between two numbers or operators.
 - The security review was done by the same assistant that wrote the code. It does not replace an independent review.
-- The project has no licence file yet.

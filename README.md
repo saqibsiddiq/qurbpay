@@ -25,3 +25,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 Open [docs/fixtures/test-qr-codes.html](docs/fixtures/test-qr-codes.html) in a browser and scan the codes with the app. They use made-up addresses.
 
 The Gradle wrapper and every downloaded library are pinned by SHA-256. After changing a dependency, add `--write-verification-metadata sha256` to the build command and review the diff of `gradle/verification-metadata.xml`.
+
+## Licence
+
+[Apache License 2.0](LICENSE). Libraries used by the project keep their own licences. QurbPay is not affiliated with or endorsed by NPCI, RBI or any bank.

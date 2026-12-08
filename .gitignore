@@ -34,3 +34,6 @@ secrets/
 simulator/data/
 simulator/simulator
 enrolment*.json
+
+# Personal copies of letters, with contact details
+private/
