@@ -105,7 +105,7 @@ Observed 2026-12-08 with the S23 connected over wireless ADB. Messages travelled
 | Android Keystore | Importing, encrypting and decrypting worked on the S23. Whether the keys are held in secure hardware was not checked. |
 | Release APK | Contains none of the simulation's activity, strings or protocol prefix. Permissions are unchanged in both builds. |
 | History database tests on the S23 | 5 of 5 passed again. |
-| Simulation screen | **Not yet tested** beyond opening. The end-to-end test does not use the screen. |
+| Simulation screen, used by the user | Passed for steps 1 to 3 below, from the records of both sides. Payments of ₹10 and ₹200 succeeded and ₹2,000 was refused for insufficient balance. Phone and bank agree on all three, each settled about 1 second after sending, and the books balance. Steps 4 and 5 are **not confirmed**. |
 
 ### Simulation screen check to run
 
