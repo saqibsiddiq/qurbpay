@@ -1,5 +1,6 @@
 // Command relay stands in for the SMS network during lab tests. It carries encrypted messages between the
 // debug build of QurbPay and the simulated bank over ADB, and can lose, duplicate and delay them.
+// With -sms the messages cross the real mobile network instead; see sms.go.
 package main
 
 import (
@@ -64,6 +65,11 @@ var (
 
 // run executes a shell script as the app. Scripts are built only from names checked against the patterns above.
 func (p phone) run(ctx context.Context, stdin []byte, script string) ([]byte, error) {
+	return p.adb(ctx, stdin, fmt.Sprintf("run-as %s sh -c '%s'", p.app, script))
+}
+
+// adb executes a command as the phone's shell user.
+func (p phone) adb(ctx context.Context, stdin []byte, command string) ([]byte, error) {
 	args := []string{"exec-out"}
 	if stdin != nil {
 		args = []string{"shell", "-T"}
@@ -71,7 +77,7 @@ func (p phone) run(ctx context.Context, stdin []byte, script string) ([]byte, er
 	if p.serial != "" {
 		args = append([]string{"-s", p.serial}, args...)
 	}
-	cmd := exec.CommandContext(ctx, "adb", append(args, fmt.Sprintf("run-as %s sh -c '%s'", p.app, script))...)
+	cmd := exec.CommandContext(ctx, "adb", append(args, command)...)
 	cmd.Stdin = bytes.NewReader(stdin)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
@@ -159,6 +165,7 @@ func run(ctx context.Context) error {
 	flag.Float64Var(&n.loss, "loss", 0, "share of messages to lose, from 0 to 1")
 	flag.Float64Var(&n.duplicate, "duplicate", 0, "share of messages to deliver twice, from 0 to 1")
 	flag.DurationVar(&n.maxDelay, "delay", 0, "longest random delay for each message, such as 5s")
+	sms := flag.Bool("sms", false, "send messages by real SMS from this phone to itself; asks for the number")
 	data := flag.String("data", "data", "the simulated bank's data directory")
 	url := flag.String("bank", "http://127.0.0.1:8099", "address of the simulated bank")
 	enrolment := flag.String("enrol", "", "enrolment file to install on the phone; erases its fake payments")
@@ -166,9 +173,19 @@ func run(ctx context.Context) error {
 	if !safeName.MatchString(p.app) || !safeName.MatchString(p.dir) {
 		return errors.New("app and dir may contain only letters, digits, dots, dashes and underscores")
 	}
+	if *sms && n != (network{}) {
+		return errors.New("with -sms the real network decides about loss, duplicates and delay")
+	}
 	token, err := os.ReadFile(filepath.Join(*data, "gateway-token"))
 	if err != nil {
 		return fmt.Errorf("start the simulated bank first: %w", err)
+	}
+	b := bankClient{*url, strings.TrimSpace(string(token))}
+	var number string
+	if *sms {
+		if number, err = askNumber(os.Stdin); err != nil {
+			return err
+		}
 	}
 	if *enrolment != "" {
 		content, err := os.ReadFile(*enrolment)
@@ -180,8 +197,12 @@ func run(ctx context.Context) error {
 		}
 		log.Print("enrolment file installed")
 	}
+	if *sms {
+		r := smsRelay{phone: p, ask: b.ask, number: number, now: time.Now, patience: 3 * time.Minute}
+		return r.run(ctx)
+	}
 	log.Print("relaying fake payments, press Ctrl+C to stop")
-	return relay(ctx, p, bankClient{*url, strings.TrimSpace(string(token))}, n)
+	return relay(ctx, p, b, n)
 }
 
 func relay(ctx context.Context, p phone, b bankClient, n network) error {

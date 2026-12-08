@@ -19,3 +19,5 @@
 - The simulation has run between the S23 and the laptop over ADB only. Real SMS size, delay and filtering are untested.
 - The phone asks the simulated bank for status only when the user taps the button, and receives replies only while the simulation screen is open.
 - The simulated bank decides immediately and never reports a pending payment.
+- BHIM refuses to run while Developer options are on, so it cannot be used on a phone set up for development.
+- The real SMS mode uses one phone for both ends. It tests the operator's network, but not delivery between two numbers or operators.

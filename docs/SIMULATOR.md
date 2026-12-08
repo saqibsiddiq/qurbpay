@@ -27,6 +27,20 @@ go run ./relay -enrol data/enrolment-s23.json
 
 The app writes each encrypted message to its private storage. The relay moves it to the bank and puts the reply back, using ADB's access to debug builds. The app therefore needs no internet or SMS permission. Any phone network between the two is only imitated.
 
+### Real SMS with one phone
+
+With `-sms` the phone texts its own number, so each message crosses the operator's network.
+
+1. Connect the phone by USB, because wireless ADB stops when Wi-Fi is off. Start the bank.
+2. Turn off Wi-Fi and mobile data. This also stops the messaging app from using RCS chat instead of SMS.
+3. Run `go run ./relay -sms` and type the phone's own number. It is not logged or stored.
+4. Send a fake payment in QurbPay Simulation. The messaging app opens with the encrypted text filled in. Tap Send.
+5. When the text arrives, the bank's reply opens the same way. Tap Send again, wait for it to arrive, then return to QurbPay Simulation.
+
+Nothing is sent without a tap. The relay asks the phone only for inbox texts that start with `QPSIM1:`, and the phone does the filtering. Both directions come from the same number, so the relay offers each text to the bank first and then to the app. The encryption ensures that each accepts only messages meant for it. A text not seen within 3 minutes is treated as lost, and it still counts if it arrives later.
+
+### Automated test
+
 To repeat the automated test, install the debug and test APKs, start the bank with a fresh `-data` directory, then run:
 
 ```sh

@@ -128,7 +128,9 @@ Observed 2026-12-08. No UPI app was opened and no payment was made.
 | APK permissions | `CAMERA` and the new `ACCESS_NETWORK_STATE`. Still no `INTERNET`. |
 | Release APK | Has no manifest entry for finding UPI apps. Not run. |
 | Known advisories | OSV found none in 136 release libraries. |
-| Channel screen, and whether BHIM, GPay or WhatsApp accept a scanned code | **Not yet tested.** |
+| GPay with a fixture code | Reported by the user: GPay opened and would not pay. This is expected for an address that does not exist. The exact message was not recorded, so acceptance of a real shop code is unproven. |
+| BHIM with a fixture code | Reported by the user: BHIM does not work while Android's Developer options are on. Testing it means turning them off, which also disconnects ADB. |
+| WhatsApp, channel order offline, and History after the upgrade | **Not confirmed.** |
 
 ### UPI app check to run
 
@@ -140,6 +142,13 @@ Use fixture codes and do not enter a UPI PIN.
 4. Turn off Wi-Fi and mobile data and scan code 1. `*99#` comes first, and the other option says that the phone looks offline.
 5. Enter a UPI ID by hand. Only `*99#` is offered.
 6. Check that payments from the earlier version are still in History.
+
+## Actual results for the real SMS mode
+
+| Check | Observation |
+| --- | --- |
+| Relay tests | Passed on 2026-12-08 with a fake phone: both directions cross the network, one message at a time, late and unsent messages, inbox parsing, and refusal of unexpected text in shell commands. |
+| Real SMS through Airtel | **Not yet tested.** Record for each text: arrived or lost, unchanged or altered, time in the network, and whether it was charged. The relay prints the first three. |
 
 ## Expected results and coverage to implement
 
