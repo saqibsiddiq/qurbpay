@@ -195,7 +195,7 @@ Observed 2026-12-08 on the laptop.
 | Check | Observation |
 | --- | --- |
 | JVM tests | 59 of 59 passed. New ones cover the simulation flow from scan to one payment, refusal of addresses outside the sandbox, and limited questions. |
-| Screens drawn on the laptop | 35 pictures of 19 screens with Robolectric: the real app in English and light, Hindi and dark, and five screens in Hindi with text at 160% on a small phone. Inspected by eye. This moved the double-payment warning above the instructions. The camera picture is a placeholder. |
+| Screens drawn on the laptop | 36 pictures of 19 screens with Robolectric: the real app in English and light, Hindi and dark, and five screens in Hindi with text at 160% on a small phone. Inspected by eye. This moved the double-payment warning above the instructions. The camera picture is a placeholder. |
 | Lint and release build | Passed. The release APK has no trace of the simulation, and its permissions are unchanged. It was not run. |
 | On the S23 | **Not yet tested.** The phone was not reachable after the build. Repeat the relay test and the checks below. |
 
